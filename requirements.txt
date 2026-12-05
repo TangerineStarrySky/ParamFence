@@ -1,0 +1,2 @@
+# Core offline pipeline. Freeze the actual full environment before formal experiments.
+jsonschema>=4.18,<5

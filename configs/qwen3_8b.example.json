@@ -1,0 +1,21 @@
+{
+  "backend": "qwen_agent",
+  "model": "Qwen3-8B",
+  "base_url": "http://127.0.0.1:8000/v1",
+  "api_key_env": null,
+  "weight_revision": "RECORD_ACTUAL_REVISION_BEFORE_FORMAL_RUN",
+  "precision": "bfloat16",
+  "generate_cfg": {
+    "fncall_prompt_type": "nous",
+    "temperature": 0.7,
+    "top_p": 0.8,
+    "max_tokens": 2048,
+    "seed": 22,
+    "request_timeout": 120,
+    "extra_body": {
+      "top_k": 20,
+      "min_p": 0,
+      "chat_template_kwargs": {"enable_thinking": false}
+    }
+  }
+}
