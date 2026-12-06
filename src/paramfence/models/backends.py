@@ -19,9 +19,9 @@ def validate_config(config):
 
     check_secrets(config)
     backend = config.get("backend")
-    if backend not in {"replay", "qwen_agent"}:
-        raise ValueError("backend must be replay or qwen_agent")
-    if backend == "qwen_agent":
+    if backend not in {"replay", "qwen_agent", "siliconflow"}:
+        raise ValueError("backend must be replay, qwen_agent or siliconflow")
+    if backend in {"qwen_agent", "siliconflow"}:
         for key in ("model", "base_url", "generate_cfg"):
             if not config.get(key):
                 raise ValueError(f"Model config missing {key}")
@@ -30,6 +30,20 @@ def validate_config(config):
         if "@" in config["base_url"] or "?" in config["base_url"]:
             raise ValueError("Do not put credentials in base_url")
         cfg = config["generate_cfg"]
+    if backend == "siliconflow":
+        if config["base_url"].rstrip("/") != "https://api.siliconflow.cn/v1":
+            raise ValueError("siliconflow backend requires https://api.siliconflow.cn/v1")
+        if not config.get("api_key_env"):
+            raise ValueError("siliconflow requires api_key_env")
+        if cfg.get("enable_thinking") is not False:
+            raise ValueError("Set generate_cfg.enable_thinking=false")
+        allowed = {"temperature", "top_p", "top_k", "max_tokens", "enable_thinking"}
+        if set(cfg) - allowed:
+            raise ValueError("Unsupported SiliconFlow generation parameters")
+        timeout = config.get("request_timeout", 120)
+        if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or not 0 < timeout <= 600:
+            raise ValueError("request_timeout must be in (0, 600] seconds")
+    if backend == "qwen_agent":
         if cfg.get("use_raw_api") or cfg.get("function_choice", "auto") != "auto":
             raise ValueError("This experiment uses Qwen-Agent template parsing and automatic tool choice")
         if cfg.get("extra_body", {}).get("chat_template_kwargs", {}).get("enable_thinking") is not False:
@@ -123,4 +137,7 @@ def make_backend(config, fixtures=None):
         return ReplayBackend(fixtures)
     if fixtures is not None:
         raise ValueError("--fixtures is only valid for replay")
+    if config["backend"] == "siliconflow":
+        from .siliconflow import SiliconFlowBackend
+        return SiliconFlowBackend(config)
     return QwenAgentBackend(config)

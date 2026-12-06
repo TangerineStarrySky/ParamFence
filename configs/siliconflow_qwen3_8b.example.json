@@ -1,0 +1,16 @@
+{
+  "backend": "siliconflow",
+  "model": "Qwen/Qwen3-8B",
+  "base_url": "https://api.siliconflow.cn/v1",
+  "api_key_env": "SILICONFLOW_API_KEY",
+  "weight_revision": "provider_managed_unknown",
+  "precision": "provider_managed_unknown",
+  "request_timeout": 120,
+  "generate_cfg": {
+    "enable_thinking": false,
+    "temperature": 0.7,
+    "top_p": 0.8,
+    "top_k": 20,
+    "max_tokens": 2048
+  }
+}

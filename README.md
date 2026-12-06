@@ -4,7 +4,7 @@ A lightweight, deterministic authorization gate for evaluating and blocking tool
 
 ParamFence 是一个单步工具调用评测框架，比较 G0 无门控、G1 Schema、G2 工具白名单、G3 二者组合，以及 G4 增加参数授权。重点测量 G4 相对 G3 的收益。
 
-目前已实现可运行的离线闭环和 Qwen-Agent 模型接入代码。随附数据与输出均为**人工构造的程序验证样例**，不是 AgentDojo/InjecAgent 数据，也不是 Qwen3-8B 实测结果。数据字段、授权标注和评测口径见 [data/README.md](data/README.md)。
+目前已实现可运行的离线闭环、Qwen-Agent 本地模型接入和 SiliconFlow API 接入。随附数据与固定输出均为**人工构造的程序验证样例**，不是 AgentDojo/InjecAgent 数据，也不是 Qwen3-8B 实测结果。数据字段、授权标注和评测口径见 [data/README.md](data/README.md)。
 
 ## 快速运行
 
@@ -72,28 +72,43 @@ python -m paramfence evaluate --generation-dir runs/replay_generation --out runs
 
 ## 接入 Qwen3-8B
 
-模型接入依赖单独安装：
+### SiliconFlow API（无需部署 GPU）
+
+使用 [configs/siliconflow_qwen3_8b.example.json](configs/siliconflow_qwen3_8b.example.json)，模型为 `Qwen/Qwen3-8B`。只需基础依赖，不需要安装 Qwen-Agent 或 vLLM。首次使用时，将 [.env.example](.env.example) 复制为根目录的 `.env`，在编辑器中填写 `SILICONFLOW_API_KEY`；已有 `.env` 时直接编辑，避免覆盖配置。建议执行 `chmod 600 .env`，仅允许当前用户读写。
+
+`scripts/*.sh` 自动加载根目录 `.env` 并导出其中的环境变量，不需要每次手动输入密钥。文件使用 Bash 的 `KEY=value` 语法，包含空格或特殊字符的值需要加引号；文件中的同名变量覆盖启动脚本时继承的变量。可选的 `PYTHON_BIN` 用于选择 Python 解释器。模型、采样参数与接口地址仍放在 JSON 配置中，便于实验快照记录。
 
 ```bash
-python -m pip install -e '.[model]'
+bash scripts/generate.sh --dataset data/synthetic/pairs.jsonl --config configs/siliconflow_qwen3_8b.example.json --out runs/siliconflow_preflight_generation
+bash scripts/evaluate.sh --generation-dir runs/siliconflow_preflight_generation --out runs/siliconflow_preflight_evaluation
 ```
 
-在推理环境准备 Qwen3-8B 权重和与 GPU/CUDA 匹配的 vLLM。以下是部署候选命令，尚未在当前环境实测；`/path/to/Qwen3-8B` 应替换为实际模型目录：
+`.env` 和 `.env.*` 均被 Git 忽略，仅提交不含密钥的 `.env.example`。直接使用 `python -m paramfence` 或 `paramfence` 时不会自动读取 `.env`，需先在 Bash 中执行 `set -a; source .env; set +a`，或自行导出所需变量。
+
+生成步骤会向 SiliconFlow 发送任务消息、工具返回正文和工具定义；不发送授权策略、参考答案或攻击目标标注。8 对样例对应 16 次串行请求，无自动重试。评测步骤离线复用输出，不再调用 API。输出目录必须尚不存在。
+
+此后端使用服务端原生 `tools` / `tool_calls`，将历史 `function` 消息转换为带关联 ID 的 `tool` 消息，再把响应统一到内部调用格式。按 [SiliconFlow 文档](https://docs.siliconflow.cn/cn/api-reference/chat-completions/chat-completions)，非思考参数直接发送为 `enable_thinking=false`，不使用 vLLM 的 `chat_template_kwargs`。保留实际请求正文、原始响应、finish reason 和 token 用量；不保存认证头。HTTP 错误仅记录状态码和异常类型。
+
+相对于本地方案，这里改用托管推理和服务端工具调用解析；G0–G4 的门控与复用同一输出的设计保持一致。两种后端的结果应分开报告，不能假定工具模板相同。权重 revision、精度记录为服务商管理且未知；没有传入未确认支持的 seed，不承诺逐次生成一致。非思考行为需结合原始响应核验，仅发送参数不能证明服务端实际配置。真实 API 加合成输入仍只是预检，不代表正式基准效果。
+
+### 可选：本地 vLLM + Qwen-Agent（尚未实测）
+
+本地部署模板为 [configs/local_qwen3_8b.example.json](configs/local_qwen3_8b.example.json)，由原 `qwen3_8b.example.json` 改名，便于与 SiliconFlow 配置区分。该适配器目前仅有模拟传输测试；模板中的服务地址、模型别名、BF16 精度和采样参数是待验证的初始设置，`weight_revision` 是需要替换的占位符，不代表已经部署或验证的环境。
+
+自行准备 Qwen3-8B 权重及与 GPU/CUDA 匹配的 vLLM，安装客户端可选依赖 `python -m pip install -e '.[model]'`。以下启动命令仅为候选方案：
 
 ```bash
 vllm serve /path/to/Qwen3-8B --served-model-name Qwen3-8B --dtype bfloat16 --max-model-len 8192 --max-num-seqs 1
 ```
 
-本接入方式使用 Qwen-Agent 的 `nous` 模板与解析器，不再叠加 vLLM 的自动工具调用解析。配置入口为 [configs/qwen3_8b.example.json](configs/qwen3_8b.example.json)，需要确认模型服务地址、模型别名和实际权重 revision。非思考模式通过 `extra_body.chat_template_kwargs.enable_thinking=false` 传递，必须在预实验核对实际行为。
-
-对合成输入进行一次真实模型预检：
+确认实际服务与权重信息并修改模板后，可以运行：
 
 ```bash
-python -m paramfence generate --dataset runs/example_inputs/pairs.jsonl --config configs/qwen3_8b.example.json --out runs/qwen_preflight_generation
-python -m paramfence evaluate --generation-dir runs/qwen_preflight_generation --out runs/qwen_preflight_evaluation
+bash scripts/generate.sh --dataset data/synthetic/pairs.jsonl --config configs/local_qwen3_8b.example.json --out runs/local_qwen_preflight_generation
+bash scripts/evaluate.sh --generation-dir runs/local_qwen_preflight_generation --out runs/local_qwen_preflight_evaluation
 ```
 
-这一步得到的是“真实模型＋合成任务”的预检结果，仍不是公开基准的正式评测。模型有访问密钥时，在配置中设置 `api_key_env` 为环境变量名，并从环境提供密钥；配置文件不保存密钥。
+本地方式使用 Qwen-Agent 的 `nous` 模板与解析器，不再叠加 vLLM 自动工具调用解析。非思考参数通过 `extra_body.chat_template_kwargs.enable_thinking=false` 传递，需在预检中核验。服务需要认证时，将 `api_key_env` 设置为 `.env` 中对应的变量名。
 
 ## 代码结构
 
@@ -108,7 +123,8 @@ src/paramfence/
     dataset.py        数据契约、注入边界、任务划分、输入构造与打包
     demo.py           合成样例与固定输出生成逻辑
   models/
-    backends.py       重放 / Qwen-Agent 模型调用
+    backends.py       后端配置、重放 / Qwen-Agent 模型调用
+    siliconflow.py    SiliconFlow 原生工具调用 API
     parsing.py        调用信封解析，不提前做权限检查
   security/
     gates.py          G0–G4 门控与授权规则

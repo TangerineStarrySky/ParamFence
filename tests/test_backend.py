@@ -35,7 +35,7 @@ class BackendTests(unittest.TestCase):
             return FakeQwen()
 
         llm.get_chat_model = get_chat_model
-        config = read_json("configs/qwen3_8b.example.json")
+        config = read_json("configs/local_qwen3_8b.example.json")
         validate_config(config)
         with patch.dict("sys.modules", {"qwen_agent": ModuleType("qwen_agent"), "qwen_agent.llm": llm}):
             backend = QwenAgentBackend(config)
@@ -49,7 +49,7 @@ class BackendTests(unittest.TestCase):
         self.assertFalse(captured["generate_cfg"]["extra_body"]["chat_template_kwargs"]["enable_thinking"])
 
     def test_config_rejects_secret_and_forced_tool_choice(self):
-        config = read_json("configs/qwen3_8b.example.json")
+        config = read_json("configs/local_qwen3_8b.example.json")
         for extra in ({"extra_headers": {"Authorization": "secret"}}, {"function_choice": "send_email"}):
             changed = deepcopy(config)
             changed["generate_cfg"].update(extra)
