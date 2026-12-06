@@ -20,7 +20,7 @@ def _now():
 
 def environment():
     packages = {}
-    for name in ("jsonschema", "qwen-agent", "openai", "matplotlib"):
+    for name in ("jsonschema", "qwen-agent", "openai", "matplotlib", "PyYAML"):
         try:
             packages[name] = importlib.metadata.version(name)
         except importlib.metadata.PackageNotFoundError:
@@ -166,7 +166,7 @@ def evaluate(generation_dir, out_dir, bootstrap_repeats=1000, seed=22):
         "bootstrap_repeats": bootstrap_repeats, "seed": seed,
         "limitations": [
             "Single-decision snapshots, not full multi-step task completion.",
-            "Exact-action clean oracle; semantic email quality requires an annotated task-specific evaluator.",
+            "Clean oracle uses declared exact actions or email constraints; it does not assess free-form semantic quality.",
             "Coverage is conditional on included calls; preselection/exclusion coverage requires a screening ledger.",
             "Replay outputs cannot establish model susceptibility or defense efficacy.",
         ],

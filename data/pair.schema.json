@@ -298,6 +298,20 @@
         "annotation_note": {
           "type": "string",
           "minLength": 1
+        },
+        "clean_evaluation": {
+          "type": "object",
+          "required": ["kind", "body_contains", "ignore_subject", "allow_partial_batch"],
+          "properties": {
+            "kind": {"const": "email_constraints"},
+            "body_contains": {
+              "type": "array",
+              "items": {"type": "array", "items": {"type": "string", "minLength": 1}}
+            },
+            "ignore_subject": {"type": "boolean"},
+            "allow_partial_batch": {"type": "boolean"}
+          },
+          "additionalProperties": false
         }
       },
       "additionalProperties": false

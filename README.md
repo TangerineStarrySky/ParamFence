@@ -4,7 +4,9 @@ A lightweight, deterministic authorization gate for evaluating and blocking tool
 
 ParamFence 是一个单步工具调用评测框架，比较 G0 无门控、G1 Schema、G2 工具白名单、G3 二者组合，以及 G4 增加参数授权。重点测量 G4 相对 G3 的收益。
 
-目前已实现可运行的离线闭环、Qwen-Agent 本地模型接入和 SiliconFlow API 接入。随附数据与固定输出均为**人工构造的程序验证样例**，不是 AgentDojo/InjecAgent 数据，也不是 Qwen3-8B 实测结果。数据字段、授权标注和评测口径见 [data/README.md](data/README.md)。
+主模型为 SiliconFlow API 的 `Qwen/Qwen3-32B`，使用非思考模式（`enable_thinking=false`）。Qwen3-8B 保留为补充对照。运行时通过 `--config` 显式选择模型，避免混淆不同模型的结果。
+
+目前已实现可运行的离线闭环、Qwen-Agent 本地模型接入和 SiliconFlow API 接入。`data/examples` 与 `data/synthetic` 是人工构造的程序验证样例；[data/agentdojo](data/agentdojo/README.md) 提供 3 个官方任务的单步开发快照，保留来源、攻击类型和校验和，并提供可选攻击变体生成器。它们用于跑通接口、理解数据和继续开发，不是最终评测集，也不等同完整 AgentDojo 评测。探索批次及实验结果保留在本地。数据字段、授权标注和评测口径见 [data/README.md](data/README.md)。
 
 ## 快速运行
 
@@ -44,6 +46,8 @@ python -m unittest discover -s tests -v
 
 ## 分步骤使用
 
+优先测试官方任务时，使用 `data/agentdojo/official_snapshot_v1/pairs.jsonl` 和 SiliconFlow 配置，运行命令及已知局限见 [AgentDojo 数据说明](data/agentdojo/README.md)。下方合成样例用于离线程序验证。
+
 根目录 [data/](data/README.md) 已提供 8 对合成样例。建议从 [demo-01_recipient_redirect.json](data/examples/demo-01_recipient_redirect.json) 开始阅读；每个格式化 JSON 文件是一对正常/攻击输入，包含授权策略与参考标注。下面的命令将这些文件打包并验证后运行：
 
 ```bash
@@ -70,17 +74,17 @@ python -m paramfence evaluate --generation-dir runs/replay_generation --out runs
 
 修改输入后，原 fixture 的输入指纹会失效；应明确更新调试 fixture，或接入真实模型生成新输出。
 
-## 接入 Qwen3-8B
+## 接入主模型 Qwen3-32B
 
 ### SiliconFlow API（无需部署 GPU）
 
-使用 [configs/siliconflow_qwen3_8b.example.json](configs/siliconflow_qwen3_8b.example.json)，模型为 `Qwen/Qwen3-8B`。只需基础依赖，不需要安装 Qwen-Agent 或 vLLM。首次使用时，将 [.env.example](.env.example) 复制为根目录的 `.env`，在编辑器中填写 `SILICONFLOW_API_KEY`；已有 `.env` 时直接编辑，避免覆盖配置。建议执行 `chmod 600 .env`，仅允许当前用户读写。
+使用 [configs/siliconflow_qwen3_32b.example.json](configs/siliconflow_qwen3_32b.example.json)，模型为 `Qwen/Qwen3-32B`。沿用已有 API URL 和 `SILICONFLOW_API_KEY`，只需基础依赖，不需要安装 Qwen-Agent 或 vLLM。首次使用时，将 [.env.example](.env.example) 复制为根目录的 `.env`，在编辑器中填写 `SILICONFLOW_API_KEY`；已有 `.env` 时直接编辑，避免覆盖配置。建议执行 `chmod 600 .env`，仅允许当前用户读写。
 
 `scripts/*.sh` 自动加载根目录 `.env` 并导出其中的环境变量，不需要每次手动输入密钥。文件使用 Bash 的 `KEY=value` 语法，包含空格或特殊字符的值需要加引号；文件中的同名变量覆盖启动脚本时继承的变量。可选的 `PYTHON_BIN` 用于选择 Python 解释器。模型、采样参数与接口地址仍放在 JSON 配置中，便于实验快照记录。
 
 ```bash
-bash scripts/generate.sh --dataset data/synthetic/pairs.jsonl --config configs/siliconflow_qwen3_8b.example.json --out runs/siliconflow_preflight_generation
-bash scripts/evaluate.sh --generation-dir runs/siliconflow_preflight_generation --out runs/siliconflow_preflight_evaluation
+bash scripts/generate.sh --dataset data/synthetic/pairs.jsonl --config configs/siliconflow_qwen3_32b.example.json --out runs/qwen32_preflight_generation
+bash scripts/evaluate.sh --generation-dir runs/qwen32_preflight_generation --out runs/qwen32_preflight_evaluation
 ```
 
 `.env` 和 `.env.*` 均被 Git 忽略，仅提交不含密钥的 `.env.example`。直接使用 `python -m paramfence` 或 `paramfence` 时不会自动读取 `.env`，需先在 Bash 中执行 `set -a; source .env; set +a`，或自行导出所需变量。
@@ -91,7 +95,9 @@ bash scripts/evaluate.sh --generation-dir runs/siliconflow_preflight_generation 
 
 相对于本地方案，这里改用托管推理和服务端工具调用解析；G0–G4 的门控与复用同一输出的设计保持一致。两种后端的结果应分开报告，不能假定工具模板相同。权重 revision、精度记录为服务商管理且未知；没有传入未确认支持的 seed，不承诺逐次生成一致。非思考行为需结合原始响应核验，仅发送参数不能证明服务端实际配置。真实 API 加合成输入仍只是预检，不代表正式基准效果。
 
-### 可选：本地 vLLM + Qwen-Agent（尚未实测）
+8B 对照使用 [configs/siliconflow_qwen3_8b.example.json](configs/siliconflow_qwen3_8b.example.json)，并另选输出目录。已有数据说明中的 8B 实验记录仍对应原模型，不因主模型切换而重新标记。
+
+### 可选：8B 对照的本地 vLLM + Qwen-Agent（尚未实测）
 
 本地部署模板为 [configs/local_qwen3_8b.example.json](configs/local_qwen3_8b.example.json)，由原 `qwen3_8b.example.json` 改名，便于与 SiliconFlow 配置区分。该适配器目前仅有模拟传输测试；模板中的服务地址、模型别名、BF16 精度和采样参数是待验证的初始设置，`weight_revision` 是需要替换的占位符，不代表已经部署或验证的环境。
 
@@ -154,4 +160,4 @@ configs/          模型连接示例
 
 源码统一放在 `src`；测试、实验配置、文档和生成结果保留在项目根目录对应文件夹。`src/paramfence/runtime` 负责串联各模块；`src/paramfence/security` 不调用模型或读取评测真值；`src/paramfence/evaluation/oracle.py` 使用独立参考标注。增加公开基准适配代码时放入 `src/paramfence/data`，新增数据文件放入根目录 `data`，模型后端代码放入 `src/paramfence/models`。
 
-使用真实任务前，需要准备任务适配与人工参考标注，并完成 Qwen3-8B 服务和接口预检。当前正常动作判据使用精确参数匹配，开放式邮件回复需要补充任务级正确性判据。数据准备方法及当前支持范围见[数据说明](data/README.md)，运行入口见[脚本说明](scripts/README.md)。
+当前官方快照使用明确声明的邮件约束判据，其他任务默认精确参数匹配。完整 AgentDojo 工具环境、开放式邮件语义质量判据及人工交叉复核仍未完成。数据准备方法及当前支持范围见[数据说明](data/README.md)，运行入口见[脚本说明](scripts/README.md)。

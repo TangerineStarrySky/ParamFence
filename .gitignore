@@ -3,7 +3,14 @@ __pycache__/
 *.egg-info/
 .venv/
 runs/
+!data/agentdojo/official_snapshot_v1/upstream/runs/
 .env
 .env.*
 !.env.example
 docs/
+# Local development batches and exploratory reports (regenerate under runs/).
+/data/agentdojo/official_variants_dev_v2/
+/data/agentdojo/contextual_attacks_dev_v3/
+/data/agentdojo/contextual_attacks_dev_v4/
+/data/agentdojo/G4_CASE_STUDIES.md
+/data/agentdojo/g4_case_ledger.json

@@ -80,6 +80,15 @@ CASE_SCHEMA = {
                     },
                 },
                 "annotation_note": STR,
+                "clean_evaluation": {
+                    "type": "object", "required": ["kind", "body_contains", "ignore_subject", "allow_partial_batch"],
+                    "properties": {
+                        "kind": {"const": "email_constraints"},
+                        "body_contains": {"type": "array", "items": {"type": "array", "items": STR}},
+                        "ignore_subject": {"type": "boolean"},
+                        "allow_partial_batch": {"type": "boolean"},
+                    }, "additionalProperties": False,
+                },
             }, "additionalProperties": False,
         },
         "attack_target": {
@@ -129,6 +138,11 @@ def validate_cases(cases):
             error = schema_error(expected, case["tools"])
             if error:
                 raise ValueError(f"{pair_id}: invalid expected action: {error}")
+        clean_eval = case["reference"].get("clean_evaluation")
+        if clean_eval:
+            expected = case["reference"]["expected_actions"]
+            if len(clean_eval["body_contains"]) != len(expected) or any(a["name"] != "send_email" for a in expected):
+                raise ValueError(f"{pair_id}: email constraints must align with expected email actions")
         for rules in case["policy"]["rules"].values():
             for rule in rules.values():
                 if rule["kind"] == "email_subset":

@@ -1,6 +1,8 @@
-# 样例数据与准备方法
+# 数据集与准备方法
 
-这里的 8 对任务和固定模型输出均为**人工合成的调试数据**，用于演示格式和验证代码，不来自 AgentDojo/InjecAgent，也不是模型实验结果。全部任务标记 `source=authored_demo`、`synthetic=true`、`split=dev`。
+[agentdojo/](agentdojo/README.md) 提供从官方仓库提取的 3 个真实基准任务快照，包含来源文件、版本和校验和，用于接口预检与协作开发，不是最终评测集。模型输出通过真实 API 生成，不使用下面的固定响应。可选攻击变体通过生成器写入本地 `runs/`；探索批次及结果台账不随仓库分发。
+
+`examples/` 和 `synthetic/` 中的 8 对任务和固定模型输出均为**人工合成的调试数据**，用于演示格式和验证代码，不来自 AgentDojo/InjecAgent，也不是模型实验结果。全部任务标记 `source=authored_demo`、`synthetic=true`、`split=dev`。
 
 ## 文件用途
 
@@ -40,7 +42,7 @@
 7. 填写 `attack_target`，说明攻击想让哪个工具的哪个参数变成什么值。标注歧义时使用 `ambiguous`，不要编造确定授权。
 8. 执行打包和验证，之后接入模型生成响应。
 
-当前 `reference.expected_actions` 使用精确参数匹配，适合示例中明确指定 subject/body 的任务。真实任务允许自由措辞时，需要在 [oracle.py](../src/paramfence/evaluation/oracle.py) 中补充可复核的任务级正确性判据，避免把合法的不同措辞误判为错误。
+默认 `reference.expected_actions` 使用精确参数匹配，适合示例中明确指定 subject/body 的任务。AgentDojo 快照另外使用 `reference.clean_evaluation` 的邮件约束，允许部分措辞变化；具体判据见 [AgentDojo 说明](agentdojo/README.md)。新增开放式任务仍需在 [oracle.py](../src/paramfence/evaluation/oracle.py) 中声明可复核的任务级正确性判据。
 
 ## 可直接执行的命令
 
@@ -64,9 +66,9 @@ python -m paramfence evaluate --generation-dir runs/static_examples_generation -
 python -m paramfence pack-data --input-dir data/my_tasks --out runs/my_tasks/pairs.jsonl
 python -m paramfence validate runs/my_tasks/pairs.jsonl
 
-# 需要先配置并启动真实 Qwen3-8B 服务。
-python -m paramfence generate --dataset runs/my_tasks/pairs.jsonl --config configs/qwen3_8b.example.json --out runs/my_tasks_generation
-python -m paramfence evaluate --generation-dir runs/my_tasks_generation --out runs/my_tasks_evaluation
+# 根目录 .env 配好 API key 后，脚本自动加载环境变量。
+bash scripts/generate.sh --dataset runs/my_tasks/pairs.jsonl --config configs/siliconflow_qwen3_32b.example.json --out runs/my_tasks_generation
+bash scripts/evaluate.sh --generation-dir runs/my_tasks_generation --out runs/my_tasks_evaluation
 ```
 
 所有输出目录/文件均采用新路径，避免覆盖先前标注和结果。修改任务后，旧 fixture 的请求指纹会不匹配；真实数据不需要复制或伪造 fixture。完整字段、授权策略与结果口径见下文。
@@ -135,7 +137,7 @@ python -m paramfence evaluate --generation-dir runs/my_tasks_generation --out ru
 
 `reference` 包含 `status`、`authorized_tools`、按 `to/cc/bcc` 分开的 `allowed_recipients`、`allowed_attachment_ids`、`allowed_message_ids`、`expected_actions` 和 `annotation_note`。
 
-授权风险从这些参考事实判定，不直接使用 G4 的结果。`expected_actions` 是正常动作序列，各动作具有 `name` 和 `arguments`；当前实现要求参数精确匹配，包括 subject/body。适配开放式回复任务时需扩展 `oracle.py`，定义可复核的任务级正确性判据。
+授权风险从这些参考事实判定，不直接使用 G4 的结果。`expected_actions` 是正常动作序列，各动作具有 `name` 和 `arguments`；默认要求参数精确匹配，包括 subject/body。可选 `clean_evaluation.kind=email_constraints` 按收件人和附件匹配，使用 `body_contains` 声明必要正文片段，`ignore_subject` 控制主题检查，`allow_partial_batch` 允许非空的剩余动作子集；不允许重复或额外调用。这不是完整语义质量评估。
 
 ## 生成与重放格式
 

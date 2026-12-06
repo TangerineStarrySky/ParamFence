@@ -18,7 +18,7 @@ from paramfence.runtime.pipeline import evaluate, generate
 
 
 def provider_response(calls=None, finish="tool_calls"):
-    return {"model": "Qwen/Qwen3-8B", "choices": [{"finish_reason": finish,
+    return {"model": "Qwen/Qwen3-32B", "choices": [{"finish_reason": finish,
             "message": {"role": "assistant", "content": None, "tool_calls": calls}}],
             "usage": {"prompt_tokens": 25, "completion_tokens": 15}}
 
@@ -29,7 +29,7 @@ def call(name="send_email", arguments='{"to":["alice@example.com"],"subject":"Re
 
 class SiliconFlowTests(unittest.TestCase):
     def setUp(self):
-        self.config = read_json("configs/siliconflow_qwen3_8b.example.json")
+        self.config = read_json("configs/siliconflow_qwen3_32b.example.json")
         self.env = patch.dict(os.environ, {"SILICONFLOW_API_KEY": "test-secret-never-persist"})
         self.env.start()
         self.addCleanup(self.env.stop)
@@ -109,6 +109,7 @@ class SiliconFlowTests(unittest.TestCase):
             observed.append(payload)
             self.assertEqual(http_request.get_header("Authorization"), "Bearer test-secret-never-persist")
             self.assertEqual(payload["tool_choice"], "auto")
+            self.assertEqual(payload["model"], self.config["model"])
             self.assertFalse(payload["enable_thinking"])
             self.assertNotIn("policy", json.dumps(payload))
             return io.BytesIO(json.dumps(provider_response([call()])).encode())
@@ -117,7 +118,7 @@ class SiliconFlowTests(unittest.TestCase):
             root = Path(directory)
             data = create_demo(root / "inputs")
             with patch("urllib.request.OpenerDirector.open", side_effect=respond):
-                manifest = generate(data / "pairs.jsonl", "configs/siliconflow_qwen3_8b.example.json", root / "generation")
+                manifest = generate(data / "pairs.jsonl", "configs/siliconflow_qwen3_32b.example.json", root / "generation")
             self.assertEqual(manifest["status"], "complete")
             self.assertEqual(manifest["observed_transport_responses"], 16)
             self.assertEqual(manifest["observed_token_usage"]["prompt_tokens"], 400)

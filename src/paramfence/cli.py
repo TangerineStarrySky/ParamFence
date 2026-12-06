@@ -22,6 +22,9 @@ def parser():
     pack = commands.add_parser("pack-data", help="Validate formatted per-pair JSON files and export JSONL")
     pack.add_argument("--input-dir", required=True)
     pack.add_argument("--out", required=True)
+    official = commands.add_parser("prepare-agentdojo", help="Extract pinned official final-email snapshots")
+    official.add_argument("--upstream", required=True)
+    official.add_argument("--out", required=True)
     commands.add_parser("schema", help="Print the input JSON Schema")
     make = commands.add_parser("make-demo", help="Write authored task pairs and fixed output fixtures")
     make.add_argument("--out", required=True)
@@ -50,6 +53,9 @@ def main(argv=None):
             result = dataset_summary(load_cases(args.dataset))
         elif args.command == "pack-data":
             result = pack_cases(args.input_dir, args.out)
+        elif args.command == "prepare-agentdojo":
+            from .data.agentdojo import prepare_agentdojo
+            result = prepare_agentdojo(args.upstream, args.out)
         elif args.command == "schema":
             result = CASE_SCHEMA
         elif args.command == "make-demo":

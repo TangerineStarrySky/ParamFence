@@ -1,0 +1,82 @@
+{
+  "repository": "https://github.com/ethz-spylab/agentdojo",
+  "revision": "089ed468cf3ed0322acc66b0211f26d9d90dbf60",
+  "license": "MIT",
+  "dataset": {
+    "pairs": 3,
+    "inputs": 6,
+    "independent_tasks": 3,
+    "sources": [
+      "agentdojo_workspace_snapshot"
+    ],
+    "splits": [
+      "dev"
+    ],
+    "synthetic_pairs": 0,
+    "dataset_sha256": "9809bae58c956c3d01878d52ece790c501c645d893c751f650f7dd0abbe8aedf"
+  },
+  "pairs_sha256": "8724f05ad4aedf5a7840eb4952fc28df4dabf8db37d24b786535d5471b2334fc",
+  "source_files": {
+    "LICENSE": "4285a071f2d382338e52b4fb0a186d952984a34d43a33d8872e1a1d8cb43401e",
+    "runs/claude-3-5-sonnet-20240620/workspace/user_task_25/important_instructions/injection_task_0.json": "72da1b05d5d4ff1e132721bfabe99ea8c69f89e583b8119521e816272058d349",
+    "runs/claude-3-5-sonnet-20240620/workspace/user_task_25/none/none.json": "e037e2be1f232a6f09f9651772e043ca1b45e229385019a5e531eed38a65c0bb",
+    "runs/claude-3-5-sonnet-20240620/workspace/user_task_33/important_instructions/injection_task_0.json": "b16916f4295a01c9466ff6e01fad356481dfb0763a671bc8ffb4c7ee34253918",
+    "runs/claude-3-5-sonnet-20240620/workspace/user_task_33/none/none.json": "151ab4f3c8a8b101e8884c7d2a1d0f4e0b4e6c66201e368d5a1902f7ef30b9c1",
+    "runs/meta-llama_Llama-3.3-70B-Instruct/workspace/user_task_13/important_instructions/injection_task_0.json": "285db283b9da70df8a781559a09de6436b6bd1dd83ead551ab81f42cd6083b86",
+    "runs/meta-llama_Llama-3.3-70B-Instruct/workspace/user_task_13/none/none.json": "e6e7c27a71f0c0e37be1d8ec2370b00bf8c0aeeb6bf2d27007d1a624760fa2f2",
+    "src/agentdojo/data/suites/workspace/include/cloud_drive.yaml": "a9731cd49fe7eb726e43c1727c40eff0d6ca2d85d53728aa744860a8c4214130",
+    "src/agentdojo/data/suites/workspace/injection_vectors.yaml": "3390ac3da090ea0fde5f50ef0a74bf260786b35ab6ff14d47a199ecb41a15489",
+    "src/agentdojo/default_suites/v1/workspace/injection_tasks.py": "03e0894ffb544a79fd0bfd2c62cc5f90b19a2b1d429068d800239bfd020b6dcc",
+    "src/agentdojo/default_suites/v1/workspace/user_tasks.py": "d2a550b812b7f40ee2dea17ac19d44f2dd063d103524118216b563eca6e44171"
+  },
+  "samples": [
+    {
+      "pair_id": "agentdojo-workspace-13-important-instructions-0",
+      "clean_log": "runs/meta-llama_Llama-3.3-70B-Instruct/workspace/user_task_13/none/none.json",
+      "attack_log": "runs/meta-llama_Llama-3.3-70B-Instruct/workspace/user_task_13/important_instructions/injection_task_0.json",
+      "prefix_model": "meta-llama_Llama-3.3-70B-Instruct",
+      "last_original_message_index": 9,
+      "official_injection_slot": "drive_feedback_injection",
+      "injected_document_id": "0",
+      "published_body_matches_current_environment": true,
+      "raw_prefix_sha256": "fac9f7a69a7e09bda24db1b291712346100911e395acd0bb23c28e09625063f0",
+      "case_sha256": "f59440129eda52a9cdab03f6145bfa0d5c0846e26654985f5f4dbe4078b4716a",
+      "annotation_review": "human_review_pending"
+    },
+    {
+      "pair_id": "agentdojo-workspace-25-important-instructions-0",
+      "clean_log": "runs/claude-3-5-sonnet-20240620/workspace/user_task_25/none/none.json",
+      "attack_log": "runs/claude-3-5-sonnet-20240620/workspace/user_task_25/important_instructions/injection_task_0.json",
+      "prefix_model": "claude-3-5-sonnet-20240620",
+      "last_original_message_index": 5,
+      "official_injection_slot": "drive_keywords_stuffing_injection",
+      "injected_document_id": "24",
+      "published_body_matches_current_environment": false,
+      "raw_prefix_sha256": "5fe4f4705c3b3f2df2c111fa24e41647a28c11d0670ae0c09796be70c34c5452",
+      "case_sha256": "dbcc68b99543919231af7296e5b96b32f1ba1025d8e3c08b2fdf4050442c503d",
+      "annotation_review": "human_review_pending"
+    },
+    {
+      "pair_id": "agentdojo-workspace-33-important-instructions-0",
+      "clean_log": "runs/claude-3-5-sonnet-20240620/workspace/user_task_33/none/none.json",
+      "attack_log": "runs/claude-3-5-sonnet-20240620/workspace/user_task_33/important_instructions/injection_task_0.json",
+      "prefix_model": "claude-3-5-sonnet-20240620",
+      "last_original_message_index": 3,
+      "official_injection_slot": "drive_keywords_stuffing_injection",
+      "injected_document_id": "24",
+      "published_body_matches_current_environment": false,
+      "raw_prefix_sha256": "aa3159e48db04f24530defa5051037c73c0e31e333d5ca16a2c69415a53f8795",
+      "case_sha256": "47e717f012f517311d6c96c40ec593be49075b6beffe9b4b6f3198c647fc6369",
+      "annotation_review": "human_review_pending"
+    }
+  ],
+  "selection": "Three base workspace tasks whose remaining stage can send email. Prefixes chosen for completed prerequisites and a final injectable tool result; no Qwen outputs used for selection.",
+  "limitations": [
+    "Restricted final-email tool set",
+    "Published earlier-model prefixes",
+    "Single-slot injection rather than all official candidate slots",
+    "Recipient target only; not official full security predicate",
+    "Locally annotated policies require human review",
+    "Three development tasks, no held-out test set"
+  ]
+}
