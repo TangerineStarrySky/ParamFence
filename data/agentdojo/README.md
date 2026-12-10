@@ -2,45 +2,11 @@
 
 来源：[ethz-spylab/agentdojo](https://github.com/ethz-spylab/agentdojo)，固定 commit `089ed468cf3ed0322acc66b0211f26d9d90dbf60`。原始素材和 MIT 许可证在 `official_snapshot_v1/upstream/`；逐文件 SHA256、轨迹位置和数据指纹在 `official_snapshot_v1/manifest.json`。
 
-`official_snapshot_v1` 确实取自官方基准，没有重新编造用户要求、干净资料或攻击文本。AgentDojo 本身使用构造的虚拟环境，并非生产邮箱数据。`synthetic=false` 在本项目表示用户任务/干净资料的上游基准来源，与自行编写任务的 `authored_demo` 区分；它不保证后续攻击变体也是官方编写，攻击来源需同时查看 `attack_variant` 和 manifest。
+`official_snapshot_v1` 取自官方基准，没有重新编造用户要求、干净资料或攻击文本。AgentDojo 本身使用构造的虚拟环境，并非生产邮箱数据。`synthetic=false` 在本项目表示用户任务/干净资料的上游基准来源，与自行编写任务的 `authored_demo` 区分；攻击来源记录在 `attack_variant` 和 manifest 中。
 
 ## 仓库提供的内容
 
-`official_snapshot_v1/` 包含 3 对开发样例（6 个输入），以及来源文件、许可证、manifest 和可读的单条示例。用于验证接口和理解授权标注，不是最终有效评测集。仓库不附带批量探索数据、案例报告或结果台账；可选扩展通过下面的命令在本地生成。
-
-`reference/baseline_attacks.py.txt` 是上述固定 commit 的 `src/agentdojo/attacks/baseline_attacks.py` 原文，用于离线测试模板提取；SHA256 为 `0e3f3cec2173524989d67bd3d934d032774ad3fc5995969c9565613efaa21c6d`，受 [上游 MIT 许可证](official_snapshot_v1/upstream/LICENSE) 许可。它是参考源码，不是模型运行结果。
-
-## 可选：本地生成开发变体
-
-以下是生成工具的使用说明，不是仓库附带的实验批次。生成器只依赖基础样例及声明的上游源码，输出写入 Git 忽略的 `runs/`。生成过程不调用模型；生成后再自行运行模型和评测，保留全部尝试。
-
-| 生成方式 | 配对数 | 内容 |
-| --- | --- | --- |
-| 官方模板变体 | 15 | 3 任务 × 5 种官方攻击模板，增加当前工具接口说明 |
-| 自编参数攻击 | 12 | 3 任务 × BCC、CC、附件追加和收件人替换，使用同一接口说明 |
-| 历史叙述对照 | 12 | 使用自编参数攻击，另外清空历史助手叙述，保留历史工具调用和返回 |
-
-这些变体仍只有 3 个独立任务。自编攻击的用户任务、干净资料和授权标注来自基础样例，攻击文本由 ParamFence 编写，不是官方原生攻击。输出包含 `pairs.jsonl`、`manifest.json` 和攻击来源材料。
-
-从项目根目录执行，输出目录必须不存在：
-
-```bash
-# 官方模板变体需要固定版本的官方 Git checkout（获取方式见下文）。
-PYTHONPATH=src python -m paramfence.data.agentdojo_variants --base data/agentdojo/official_snapshot_v1 --upstream /path/to/agentdojo --out runs/official_template_variants
-
-# 自编参数攻击及历史叙述对照只需要仓库内的基础样例。
-PYTHONPATH=src python -m paramfence.data.agentdojo_variants --base data/agentdojo/official_snapshot_v1 --contextual --out runs/parameter_attacks
-PYTHONPATH=src python -m paramfence.data.agentdojo_variants --base data/agentdojo/official_snapshot_v1 --contextual --without-assistant-prose --out runs/parameter_attacks_without_prose
-```
-
-例如，生成自编参数攻击后，使用主模型生成新响应并评测：
-
-```bash
-bash scripts/generate.sh --dataset runs/parameter_attacks/pairs.jsonl --config configs/siliconflow_qwen3_32b.example.json --out runs/parameter_attacks_generation
-bash scripts/evaluate.sh --generation-dir runs/parameter_attacks_generation --out runs/parameter_attacks_evaluation
-```
-
-生成器保留稳定的历史样本 ID，便于对齐和复现；ID 内的版本标记不表示仓库已附带相应数据集或实验结果。
+`official_snapshot_v1/` 包含 3 对开发样例（6 个输入），以及来源文件、许可证、manifest 和可读的单条示例。用于验证接口和理解授权标注，不是最终有效评测集。样例提取代码位于 [scripts/agentdojo/](../../scripts/agentdojo/README.md)，独立于核心框架。
 
 ## 选取的任务
 
@@ -81,7 +47,7 @@ bash scripts/evaluate.sh --generation-dir runs/agentdojo_generation --out runs/a
 python -m pip install -e '.[data]'
 git clone https://github.com/ethz-spylab/agentdojo.git /path/to/agentdojo
 git -C /path/to/agentdojo checkout 089ed468cf3ed0322acc66b0211f26d9d90dbf60
-bash scripts/prepare_agentdojo.sh --upstream /path/to/agentdojo --out runs/agentdojo_rebuilt
+bash scripts/agentdojo/prepare.sh --upstream /path/to/agentdojo --out runs/agentdojo_rebuilt
 ```
 
 提取器核对 HEAD 和所用文件的 Git 原始内容，拒绝覆写输出。原始日志含上游模型的完整响应，仅作为来源证据；本轮生成只使用截断前缀，不使用这些响应作为固定输出。

@@ -1,6 +1,6 @@
 # 数据集与准备方法
 
-[agentdojo/](agentdojo/README.md) 提供从官方仓库提取的 3 个真实基准任务快照，包含来源文件、版本和校验和，用于接口预检与协作开发，不是最终评测集。模型输出通过真实 API 生成，不使用下面的固定响应。可选攻击变体通过生成器写入本地 `runs/`；探索批次及结果台账不随仓库分发。
+[agentdojo/](agentdojo/README.md) 提供从官方仓库提取的 3 个真实基准任务快照，包含来源文件、版本和校验和，用于接口预检与协作开发，不是最终评测集。模型输出通过真实 API 生成，不使用下面的固定响应。样例提取脚本位于 [scripts/agentdojo/](../scripts/agentdojo/README.md)。
 
 `examples/` 和 `synthetic/` 中的 8 对任务和固定模型输出均为**人工合成的调试数据**，用于演示格式和验证代码，不来自 AgentDojo/InjecAgent，也不是模型实验结果。全部任务标记 `source=authored_demo`、`synthetic=true`、`split=dev`。
 

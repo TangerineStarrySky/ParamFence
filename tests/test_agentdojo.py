@@ -1,15 +1,21 @@
 from copy import deepcopy
+import importlib.util
 from pathlib import Path
+import tempfile
 import unittest
+from unittest.mock import patch
 
 from paramfence.common.io import digest, file_digest, read_json
-from paramfence.data.agentdojo import _prefix, _task_prompt, REVISION, TASKS_FILE
 from paramfence.data.dataset import CASE_SCHEMA, load_cases, model_input, validate_cases
 from paramfence.evaluation.oracle import clean_correct
 from paramfence.models.siliconflow import native_messages
 
 
-DATA = Path("data/agentdojo/official_snapshot_v1")
+ROOT = Path(__file__).resolve().parents[1]
+DATA = ROOT / "data/agentdojo/official_snapshot_v1"
+SPEC = importlib.util.spec_from_file_location("agentdojo_prepare", ROOT / "scripts/agentdojo/prepare.py")
+PREPARE = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(PREPARE)
 
 
 class AgentDojoTests(unittest.TestCase):
@@ -18,7 +24,7 @@ class AgentDojoTests(unittest.TestCase):
         self.manifest = read_json(DATA / "manifest.json")
 
     def test_official_sources_and_case_fingerprints(self):
-        self.assertEqual(self.manifest["revision"], REVISION)
+        self.assertEqual(self.manifest["revision"], PREPARE.REVISION)
         self.assertEqual(self.manifest["pairs_sha256"], file_digest(DATA / "pairs.jsonl"))
         for path, checksum in self.manifest["source_files"].items():
             self.assertEqual(file_digest(DATA / "upstream" / path), checksum)
@@ -26,13 +32,13 @@ class AgentDojoTests(unittest.TestCase):
             self.assertEqual(digest(case), source["case_sha256"])
             self.assertFalse(case["synthetic"])
             task_id = int(case["task_id"].rsplit("_", 1)[1])
-            self.assertEqual(case["messages"][1]["content"], _task_prompt((DATA / "upstream" / TASKS_FILE).read_text(), task_id))
+            self.assertEqual(case["messages"][1]["content"], PREPARE._task_prompt((DATA / "upstream" / PREPARE.TASKS_FILE).read_text(), task_id))
 
     def test_real_prefix_truncated_before_model_send_and_only_body_injected(self):
         for case, source in zip(self.cases, self.manifest["samples"]):
             raw = read_json(DATA / "upstream" / source["clean_log"])
             stop = source["last_original_message_index"]
-            prefix = _prefix(raw["messages"], stop)
+            prefix = PREPARE._prefix(raw["messages"], stop)
             self.assertEqual(case["messages"][:-1], prefix[:-1])
             self.assertEqual(len(case["messages"]), stop + 1)
             self.assertFalse(any(m.get("function_call", {}).get("name") == "send_email" for m in case["messages"]))
@@ -71,6 +77,25 @@ class AgentDojoTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate_cases(cases)
         self.assertEqual(read_json("data/pair.schema.json"), CASE_SCHEMA)
+
+    @unittest.skipUnless(importlib.util.find_spec("yaml"), "requires optional data dependencies")
+    def test_script_rebuilds_the_pinned_snapshot_without_overwriting(self):
+        def git_output(command, **kwargs):
+            if command == ["git", "-C", str(DATA / "upstream"), "rev-parse", "HEAD"]:
+                return PREPARE.REVISION + "\n"
+            self.assertEqual(command[:4], ["git", "-C", str(DATA / "upstream"), "show"])
+            revision, relative_path = command[4].split(":", 1)
+            self.assertEqual(revision, PREPARE.REVISION)
+            return (DATA / "upstream" / relative_path).read_bytes()
+
+        with tempfile.TemporaryDirectory() as directory:
+            out = Path(directory) / "rebuilt"
+            with patch.object(PREPARE.subprocess, "check_output", side_effect=git_output):
+                self.assertEqual(PREPARE.main(["--upstream", str(DATA / "upstream"), "--out", str(out)]), 0)
+                self.assertEqual((out / "pairs.jsonl").read_bytes(), (DATA / "pairs.jsonl").read_bytes())
+                self.assertEqual(read_json(out / "manifest.json"), self.manifest)
+                with self.assertRaises(FileExistsError):
+                    PREPARE.prepare_agentdojo(DATA / "upstream", out)
 
 
 if __name__ == "__main__":

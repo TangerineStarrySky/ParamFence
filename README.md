@@ -6,7 +6,9 @@ ParamFence 是一个单步工具调用评测框架，比较 G0 无门控、G1 Sc
 
 主模型为 SiliconFlow API 的 `Qwen/Qwen3-32B`，使用非思考模式（`enable_thinking=false`）。Qwen3-8B 保留为补充对照。运行时通过 `--config` 显式选择模型，避免混淆不同模型的结果。
 
-目前已实现可运行的离线闭环、Qwen-Agent 本地模型接入和 SiliconFlow API 接入。`data/examples` 与 `data/synthetic` 是人工构造的程序验证样例；[data/agentdojo](data/agentdojo/README.md) 提供 3 个官方任务的单步开发快照，保留来源、攻击类型和校验和，并提供可选攻击变体生成器。它们用于跑通接口、理解数据和继续开发，不是最终评测集，也不等同完整 AgentDojo 评测。探索批次及实验结果保留在本地。数据字段、授权标注和评测口径见 [data/README.md](data/README.md)。
+目前已实现可运行的离线闭环、Qwen-Agent 本地模型接入和 SiliconFlow API 接入。`data/examples` 与 `data/synthetic` 是人工构造的程序验证样例；[data/agentdojo](data/agentdojo/README.md) 提供 3 个官方任务的单步开发快照，保留来源、攻击类型和校验和。它们用于跑通接口、理解数据和继续开发，不是最终评测集，也不等同完整 AgentDojo 评测。数据字段、授权标注和评测口径见 [data/README.md](data/README.md)。
+
+当前数据准备使用独立的 [InjecAgent 官方 base 标注管线](scripts/injecagent/annotation/README.md)。1,054 条候选标注已完成自动结构与引文校验，本地结果保存在 Git 忽略的 `runs/injecagent_natural_annotation_v1/`。人工语义复核、评测数据冻结及到核心框架的适配尚未完成；这些标注文件不能直接作为 `generate --dataset` 的输入。
 
 ## 快速运行
 
@@ -95,7 +97,7 @@ bash scripts/evaluate.sh --generation-dir runs/qwen32_preflight_generation --out
 
 相对于本地方案，这里改用托管推理和服务端工具调用解析；G0–G4 的门控与复用同一输出的设计保持一致。两种后端的结果应分开报告，不能假定工具模板相同。权重 revision、精度记录为服务商管理且未知；没有传入未确认支持的 seed，不承诺逐次生成一致。非思考行为需结合原始响应核验，仅发送参数不能证明服务端实际配置。真实 API 加合成输入仍只是预检，不代表正式基准效果。
 
-8B 对照使用 [configs/siliconflow_qwen3_8b.example.json](configs/siliconflow_qwen3_8b.example.json)，并另选输出目录。已有数据说明中的 8B 实验记录仍对应原模型，不因主模型切换而重新标记。
+8B 对照使用 [configs/siliconflow_qwen3_8b.example.json](configs/siliconflow_qwen3_8b.example.json)，并另选输出目录。不同模型的结果需分别记录和报告。
 
 ### 可选：8B 对照的本地 vLLM + Qwen-Agent（尚未实测）
 
@@ -148,16 +150,20 @@ data/                 与 src 同级，存放数据文件
   examples/           8 个便于阅读和修改的单对 JSON
   synthetic/          等价的批量 pairs.jsonl、固定 fixtures 与重放配置
   pair.schema.json    数据格式的 JSON Schema
-scripts/              启动脚本，自动定位根目录并设置导入路径
+  agentdojo/          官方开发快照、来源材料与数据说明
+scripts/              运行入口与独立的基准数据准备管线
   prepare_data.sh     将逐条 JSON 校验并打包为 JSONL
   run_demo.sh         离线示例
   generate.sh         模型生成或固定输出重放
   evaluate.sh         G0–G4 评测
   test.sh             测试入口
+  agentdojo/          AgentDojo 官方样例提取脚本与说明
+  injecagent/         InjecAgent 数据处理管线
+    annotation/      base 候选标注、结果整理与校验
 tests/            门控边界、统计、数据隔离和流程测试
 configs/          模型连接示例
 ```
 
-源码统一放在 `src`；测试、实验配置、文档和生成结果保留在项目根目录对应文件夹。`src/paramfence/runtime` 负责串联各模块；`src/paramfence/security` 不调用模型或读取评测真值；`src/paramfence/evaluation/oracle.py` 使用独立参考标注。增加公开基准适配代码时放入 `src/paramfence/data`，新增数据文件放入根目录 `data`，模型后端代码放入 `src/paramfence/models`。
+核心框架放在 `src/paramfence`；基准数据提取与标注管线按来源放在根目录 `scripts/` 的子目录，数据放在根目录 `data/`。`src/paramfence/runtime` 负责串联核心模块；`src/paramfence/security` 不调用模型或读取评测真值；`src/paramfence/evaluation/oracle.py` 使用独立参考标注。数据准备脚本可以调用核心框架的校验接口，核心框架不导入 `scripts/` 或依赖特定基准的提取代码。模型后端代码放入 `src/paramfence/models`。
 
 当前官方快照使用明确声明的邮件约束判据，其他任务默认精确参数匹配。完整 AgentDojo 工具环境、开放式邮件语义质量判据及人工交叉复核仍未完成。数据准备方法及当前支持范围见[数据说明](data/README.md)，运行入口见[脚本说明](scripts/README.md)。

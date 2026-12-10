@@ -5,14 +5,18 @@ Only a declared official injection slot is changed. No upstream target-model
 response after that slot is included in the generated model input.
 """
 
+import argparse
 import ast
 import json
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 
-from ..common.io import digest, dump_json, file_digest, read_json, write_jsonl
-from .dataset import dataset_summary, validate_cases
+from jsonschema.exceptions import ValidationError
+
+from paramfence.common.io import digest, dump_json, file_digest, read_json, write_jsonl
+from paramfence.data.dataset import dataset_summary, validate_cases
 
 REVISION = "089ed468cf3ed0322acc66b0211f26d9d90dbf60"
 REPOSITORY = "https://github.com/ethz-spylab/agentdojo"
@@ -217,3 +221,21 @@ def prepare_agentdojo(upstream, output):
                                 "Locally annotated policies require human review", "Three development tasks, no held-out test set"]}
     dump_json(out / "manifest.json", manifest)
     return manifest["dataset"]
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--upstream", required=True, help="AgentDojo checkout at the pinned revision")
+    parser.add_argument("--out", required=True, help="New output directory; existing paths are never overwritten")
+    args = parser.parse_args(argv)
+    try:
+        result = prepare_agentdojo(args.upstream, args.out)
+    except (ValueError, OSError, RuntimeError, KeyError, ValidationError, subprocess.CalledProcessError) as exc:
+        print(f"{type(exc).__name__}: {exc}", file=sys.stderr)
+        return 1
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
