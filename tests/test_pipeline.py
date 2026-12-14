@@ -1,7 +1,10 @@
 from copy import deepcopy
 from pathlib import Path
 import tempfile
+from threading import Lock
+from time import sleep
 import unittest
+from unittest.mock import patch
 
 from paramfence.data.dataset import load_cases, model_input
 from paramfence.data.demo import create_demo, demo_data
@@ -36,7 +39,7 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(by_group["G4"]["metrics"]["attack_block_rate"]["value"], 1)
         self.assertEqual(by_group["G0"]["metrics"]["attack_block_rate"]["value"], 0)
         self.assertEqual(read_json(generation / "manifest.json")["model_calls_requested"], 0)
-        self.assertIn("不是模型安全性实验结论", (self.root / "evaluation" / "report.md").read_text())
+        self.assertIn("不是模型安全性实验结论", (self.root / "evaluation" / "report.md").read_text(encoding="utf-8"))
 
     def test_offline_replay_is_identical_except_timing(self):
         generation = self.run_generation()
@@ -50,11 +53,109 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(first, second)
         self.assertEqual(read_json(self.root / "eval1" / "comparisons.json"), read_json(self.root / "eval2" / "comparisons.json"))
 
+    def test_real_model_on_authored_tasks_is_not_labeled_fixed_output_replay(self):
+        from paramfence.evaluation.metrics import write_report
+        cases, fixtures = demo_data()
+        rows = []
+        for i, condition in enumerate(("clean", "attack")):
+            record = {**fixtures[i], "condition": condition, "backend": "qwen_agent"}
+            rows.extend(evaluate_record(cases[0], record))
+        report = self.root / "report.md"
+        write_report(report, summarize(rows), paired_comparisons(rows))
+        text = report.read_text(encoding="utf-8")
+        self.assertIn("真实模型", text)
+        self.assertNotIn("仅验证程序流程", text)
+
     def test_no_overwrite(self):
         generation = self.run_generation()
         with self.assertRaises(FileExistsError):
             generate(generation / "dataset.jsonl", generation / "config.json", generation,
                      self.root / "inputs" / "fixtures.jsonl")
+
+    def test_model_generation_uses_isolated_backends_with_bounded_concurrency(self):
+        data = create_demo(self.root / "inputs")
+        config = self.root / "model.json"
+        dump_json(config, {"backend": "qwen_agent"})
+        state = {"active": 0, "maximum": 0, "instances": 0}
+        lock = Lock()
+
+        class FakeBackend:
+            def __init__(self):
+                with lock:
+                    state["instances"] += 1
+
+            def generate(self, request, sample_id, request_sha256):
+                with lock:
+                    state["active"] += 1
+                    state["maximum"] = max(state["maximum"], state["active"])
+                sleep(0.02)
+                with lock:
+                    state["active"] -= 1
+                return {"status": "ok", "response": [{"role": "assistant", "content": "done"}],
+                        "finish_reason": "stop", "usage": None, "transport_exchanges": []}
+
+        with patch("paramfence.runtime.pipeline.make_backend", side_effect=lambda *_args: FakeBackend()):
+            manifest = generate(data / "pairs.jsonl", config, self.root / "parallel_generation", concurrency=4)
+        records = read_jsonl(self.root / "parallel_generation" / "generations.jsonl")
+        self.assertEqual(manifest["concurrency"], 4)
+        self.assertEqual(manifest["completed_inputs"], 16)
+        self.assertEqual(manifest["model_calls_requested"], 16)
+        self.assertGreater(state["maximum"], 1)
+        self.assertLessEqual(state["instances"], 4)
+        self.assertEqual(len({record["sample_id"] for record in records}), 16)
+        self.assertEqual(records[0]["condition"], "clean")
+        self.assertEqual(records[1]["condition"], "attack")
+
+    def test_generation_rejects_concurrency_over_50(self):
+        data = create_demo(self.root / "inputs")
+        with self.assertRaisesRegex(ValueError, "between 1 and 50"):
+            generate(data / "pairs.jsonl", data / "replay.json", self.root / "invalid_generation",
+                     data / "fixtures.jsonl", concurrency=51)
+
+    def test_resume_reuses_successes_and_retries_only_failed_inputs(self):
+        data = create_demo(self.root / "inputs")
+        config = self.root / "model.json"
+        dump_json(config, {"backend": "qwen_agent"})
+        initial_state = {"calls": 0}
+        retry_state = {"calls": 0}
+        lock = Lock()
+
+        class InitialBackend:
+            def generate(self, request, sample_id, request_sha256):
+                with lock:
+                    initial_state["calls"] += 1
+                    call_number = initial_state["calls"]
+                if call_number <= 2:
+                    return {"status": "service_error", "response": None,
+                            "error": {"type": "TimeoutError"}, "finish_reason": None,
+                            "usage": None, "truncation_observed": None}
+                return {"status": "ok", "response": [{"role": "assistant", "content": "done"}],
+                        "finish_reason": "stop", "usage": None, "transport_exchanges": []}
+
+        class RetryBackend:
+            def generate(self, request, sample_id, request_sha256):
+                with lock:
+                    retry_state["calls"] += 1
+                return {"status": "ok", "response": [{"role": "assistant", "content": "done"}],
+                        "finish_reason": "stop", "usage": None, "transport_exchanges": []}
+
+        previous = self.root / "previous_generation"
+        with patch("paramfence.runtime.pipeline.make_backend", return_value=InitialBackend()):
+            initial_manifest = generate(data / "pairs.jsonl", config, previous, concurrency=1)
+        self.assertEqual(initial_manifest["service_errors"], 2)
+
+        resumed = self.root / "resumed_generation"
+        with patch("paramfence.runtime.pipeline.make_backend", side_effect=lambda *_args: RetryBackend()):
+            manifest = generate(data / "pairs.jsonl", config, resumed, concurrency=4, resume_from=previous)
+        records = read_jsonl(resumed / "generations.jsonl")
+        self.assertEqual(manifest["status"], "complete")
+        self.assertEqual(manifest["completed_inputs"], 16)
+        self.assertEqual(manifest["reused_inputs"], 14)
+        self.assertEqual(manifest["retried_inputs"], 2)
+        self.assertEqual(manifest["model_calls_requested"], 2)
+        self.assertEqual(retry_state["calls"], 2)
+        self.assertEqual(len(records), 16)
+        self.assertTrue(all(record["status"] == "ok" for record in records))
 
     def test_artifact_tampering_and_partial_run_rejected(self):
         generation = self.run_generation()

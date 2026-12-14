@@ -1,0 +1,16 @@
+{
+  "backend": "openai_compatible",
+  "model": "glm53_flash_prod_max_1208",
+  "base_url": "http://s-20261208235544-lkm5b.ailab-llmshare.pjh-service.org.cn/v1",
+  "api_key_env": null,
+  "no_proxy": true,
+  "weight_revision": "provider-managed; endpoint does not expose an exact revision",
+  "precision": "provider-managed; not verified",
+  "generate_cfg": {
+    "temperature": 0.7,
+    "top_p": 0.8,
+    "max_tokens": 128000,
+    "max_retries": 0,
+    "request_timeout": 120
+  }
+}

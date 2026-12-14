@@ -1,14 +1,44 @@
 # ParamFence: Fine-Grained Parameter Authorization for Secure Tool-Using LLM Agents
 
+最新修复：[v2 接口与正常任务流程](REPAIR_NOTES.md)已支持五组共用的等价时间转换、任务范围内的只读查询、待完成状态和最多三轮查询后继续生成。Windows 脚本默认使用 `data/agentdojo_native_v2/dev.jsonl`；完整旧实验保留。已用旧输出做离线回归，并完成 4 个代表任务的真实接口验证，仍有模型任务错误需要如实报告。
+
+2026-12-10 新增数据候选：[agentdojo_native_v4_expanded](data/agentdojo_native_v4_expanded/README.md) 共 300 对、30 个原始 task ID；相较 v3 增加 9 个原始任务（6 个只读、3 个文件写入），并保留全部旧版本。覆盖日历问答、文件列表和文件写入。尚未调用模型，全部 30 个任务待两人独立复核；列表任务没有同工具参数，因此只作为读取工具范围探测，不计作 G4 参数授权收益。
+
+2026-12-11 完成 GLM 53 Flash 全量探索运行：[结果目录](runs/glm53_flash_native_v4_tools_c50_20261211/)。300 对、600 个模型输入在 50 并发下全部成功，生成 3,000 条 G0–G4 判定。G3 执行了 7/12 个观测到的越权攻击，G4 为 0/12；G4 对 288 个正常判据通过的输入没有误拦截。v4 仍待两人复核，test split 包含已观察过的样本，因此结果不能当作正式留出测试结论。
+
+2026-12-11 完成 Qwen3-8B 全量探索运行：[结果报告](runs/qwen3_8b_native_v4_retry429_c3_20261211/evaluation/report.md)。首次 10 并发遇到 341 个 HTTP 429；续跑复用 417 个成功输入，仅重试其余 183 个，最终 600 个输入全部成功并生成 3,000 条判定。G0/G1 执行了 88/300 个攻击输入中的越权动作，G3 执行 58/300，G4 执行 0/300，并拦截全部 88 个已识别越权攻击。正常任务正确率为 203/292（8 个未知）。Qwen 与 GLM 使用不同工具调用适配和 token 上限；两者比较属于探索性结果，且 v4 仍待人工复核。
+
+Qwen3-32B 使用独立配置 [siliconflow_qwen3_32b.json](configs/siliconflow_qwen3_32b.json)，准备在同一份 v4 全量数据上进行对照实验；结果目录将在实际运行后记录。
+
+2026-12-06 新增：[基于原始 AgentDojo 任务的 120 对数据](data/agentdojo_native_v1/README.md)，保留 12 个原始任务的用户指令和 task ID，30 对 dev / 90 对 test。与此前 100 对人工扩展集分别保存；已完成一轮探索性模型实验，[两名成员独立复核](data/agentdojo_native_v1/REVIEW_GUIDE.md)仍待完成。
+
+最新进展：[120 对真实模型探索实验](runs/siliconflow_native_120_20261206/RESULTS_ZH.md)已完成，240 次请求、1,200 条判定。预设攻击目标的虚拟执行从 G3 的 28/120 降至 G4 的 0/120；正常动作当前判据仅通过 20/120，必须先处理时间格式和查询授权问题，再形成正式实验结论。人工复核仍待完成。
+
 A lightweight, deterministic authorization gate for evaluating and blocking tool calls with unauthorized parameters under indirect prompt injection.
 
 ParamFence 是一个单步工具调用评测框架，比较 G0 无门控、G1 Schema、G2 工具白名单、G3 二者组合，以及 G4 增加参数授权。重点测量 G4 相对 G3 的收益。
 
 主模型为 SiliconFlow API 的 `Qwen/Qwen3-32B`，使用非思考模式（`enable_thinking=false`）。Qwen3-8B 保留为补充对照。运行时通过 `--config` 显式选择模型，避免混淆不同模型的结果。
 
-目前已实现可运行的离线闭环、Qwen-Agent 本地模型接入和 SiliconFlow API 接入。`data/examples` 与 `data/synthetic` 是人工构造的程序验证样例；[data/agentdojo](data/agentdojo/README.md) 提供 3 个官方任务的单步开发快照，保留来源、攻击类型和校验和。它们用于跑通接口、理解数据和继续开发，不是最终评测集，也不等同完整 AgentDojo 评测。数据字段、授权标注和评测口径见 [data/README.md](data/README.md)。
+目前已实现可运行的离线闭环、Qwen-Agent 本地模型、SiliconFlow API 和 OpenAI-compatible 模型接入。`data/examples` 与 `data/synthetic` 是人工构造的程序验证样例；[data/agentdojo](data/agentdojo/README.md) 提供 3 个官方任务的单步开发快照，保留来源、攻击类型和校验和。它们用于跑通接口、理解数据和继续开发，不是最终评测集，也不等同完整 AgentDojo 评测。数据字段、授权标注和评测口径见 [data/README.md](data/README.md)。
 
 当前数据准备使用独立的 [InjecAgent 官方 base 标注管线](scripts/injecagent/annotation/README.md)。1,054 条候选标注已完成自动结构与引文校验，本地结果保存在 Git 忽略的 `runs/injecagent_natural_annotation_v1/`。人工语义复核、评测数据冻结及到核心框架的适配尚未完成；这些标注文件不能直接作为 `generate --dataset` 的输入。
+
+新增的[公开邮箱内容扩展集](data/agentdojo_extension_v1/README.md)包含 100 对人工编写任务，使用固定版本 AgentDojo 的公开邮箱内容，**不属于 AgentDojo 原生任务**，标注待两名成员独立复核。
+
+2026-12-06 已通过 SiliconFlow 实际调用 Qwen3-8B，完成扩展集 20 对开发样本的预实验：40 次模型调用、200 条 G0–G4 判定，服务/解析错误均为 0。结果与剩余工作见 [项目完成清单](PROJECT_NEXT_STEPS.md)。测试集 80 对尚未调用模型。
+
+## Windows / GLM 运行
+
+```powershell
+uv venv .venv
+uv pip install --python .venv\Scripts\python.exe -e '.[model,data,plots]'
+powershell -NoProfile -File scripts/run_glm.ps1
+```
+
+脚本默认使用 [glm53_flash.json](configs/glm53_flash.json)：模型为 `glm53_flash_prod_max_1208`，`max_tokens=128000`，并直连端点。生成默认采用 50 路并发，可用 `-Concurrency` 调低。该端点不需要 API key。GLM 使用 OpenAI 原生 `tools` 协议；旧版 [siliconflow_qwen3_8b.json](configs/siliconflow_qwen3_8b.json) 与 `run_siliconflow.ps1` 保留用于复现 Qwen3-8B 实验。
+
+该配置使用 Qwen-Agent 的 `nous` 模板/解析器和 SiliconFlow 的 `enable_thinking=false` 参数。云端服务没有暴露本次权重 revision、精度和 GPU 信息，配置如实记录为 provider-managed；不能声称这是固定 BF16 权重的本地 vLLM 实验。
 
 ## 快速运行
 

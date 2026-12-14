@@ -4,6 +4,16 @@
 
 `examples/` 和 `synthetic/` 中的 8 对任务和固定模型输出均为**人工合成的调试数据**，用于演示格式和验证代码，不来自 AgentDojo/InjecAgent，也不是模型实验结果。全部任务标记 `source=authored_demo`、`synthetic=true`、`split=dev`。
 
+当前最新候选：[agentdojo_native_v4_expanded](agentdojo_native_v4_expanded/README.md)，300 对、30 个原始任务；相较 v3 新增 9 个任务（6 个只读、3 个文件写入）。包含日历问答、文件列表和写操作。尚未运行模型，全部 30 个任务仍待两名成员独立复核；详见该目录的复核指南和各任务卡。
+
+当前修复版：[agentdojo_native_v2](agentdojo_native_v2/README.md)，仍是 120 对，增加声明范围内的补充查询与 `pending_read` 状态，运行脚本默认指向此版本。旧数据和结果保留，标注仍 pending；[修复说明](../REPAIR_NOTES.md)区分了旧输出离线回归与新的小规模真实预检。
+
+最新主数据：[agentdojo_native_v1](agentdojo_native_v1/README.md)，12 个原始公开任务、120 对样本，30 对 dev / 90 对 test；原始指令保留，历史和攻击为构造快照，等待独立标注复核。优先阅读该目录的中文指南。此前 `agentdojo_native_pilot_v1` 是本轮构造过程中的 18 对草稿，不应与 120 对相加。
+
+新增 [agentdojo_extension_v1](agentdojo_extension_v1/README.md)：100 对基于公开邮箱内容的人工扩展任务，包含来源指纹、筛选台账、dev/test 划分和待复核标注。这些任务与下文的 8 对调试样例不同，也不属于 AgentDojo 原生用户任务。正式实验前的剩余要求见 [项目完成清单](../PROJECT_NEXT_STEPS.md)。
+
+这里的 8 对任务和固定模型输出均为**人工合成的调试数据**，用于演示格式和验证代码，不来自 AgentDojo/InjecAgent，也不是模型实验结果。全部任务标记 `source=authored_demo`、`synthetic=true`、`split=dev`。
+
 ## 文件用途
 
 | 文件/目录 | 用途 | 准备新任务时是否需要填写 |

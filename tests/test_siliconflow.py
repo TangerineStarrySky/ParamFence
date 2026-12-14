@@ -130,7 +130,7 @@ class SiliconFlowTests(unittest.TestCase):
             self.assertEqual(result["decision_rows"], 80)
             for path in root.rglob("*"):
                 if path.is_file():
-                    self.assertNotIn("test-secret-never-persist", path.read_text())
+                    self.assertNotIn("test-secret-never-persist", path.read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

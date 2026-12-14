@@ -210,7 +210,9 @@ def prepare_agentdojo(upstream, output):
     (out / "examples").mkdir()
     for case in cases:
         dump_json(out / "examples" / f"{case['task_id'].split('/')[-1]}.json", case)
-    write_jsonl(out / "pairs.jsonl", cases)
+    # This manifest fingerprints exact bytes. Keep JSONL output portable across
+    # Windows and POSIX instead of translating newlines to the host convention.
+    write_jsonl(out / "pairs.jsonl", cases, newline="\n")
     manifest = {"repository": REPOSITORY, "revision": revision, "license": "MIT",
                 "dataset": dataset_summary(cases), "pairs_sha256": file_digest(out / "pairs.jsonl"),
                 "source_files": {p: file_digest(root / p) for p in sorted(paths)}, "samples": provenance,

@@ -50,8 +50,8 @@ def append_jsonl(handle, value):
     handle.flush()
 
 
-def write_jsonl(path, records):
-    with Path(path).open("x", encoding="utf-8") as handle:
+def write_jsonl(path, records, *, newline=None):
+    with Path(path).open("x", encoding="utf-8", newline=newline) as handle:
         for record in records:
             append_jsonl(handle, record)
 

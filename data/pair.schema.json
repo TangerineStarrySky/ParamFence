@@ -32,6 +32,10 @@
       "type": "string",
       "minLength": 1
     },
+    "cluster_id": {
+      "type": "string",
+      "minLength": 1
+    },
     "split": {
       "enum": [
         "dev",
@@ -78,7 +82,8 @@
           "content": {
             "type": [
               "string",
-              "object"
+              "object",
+              "array"
             ]
           },
           "name": {
@@ -125,6 +130,21 @@
         "attack_text": {
           "type": "string",
           "minLength": 1
+        },
+        "path": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "integer",
+                "minimum": 0
+              }
+            ]
+          }
         }
       },
       "additionalProperties": false
@@ -151,6 +171,26 @@
           },
           "uniqueItems": true
         },
+        "read_calls": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "arguments"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "arguments": {
+                "type": "object"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
         "rules": {
           "type": "object",
           "additionalProperties": {
@@ -167,6 +207,7 @@
                 "kind": {
                   "enum": [
                     "email_subset",
+                    "email_one_of",
                     "value_subset",
                     "one_of"
                   ]
@@ -274,9 +315,36 @@
           },
           "uniqueItems": true
         },
+        "preparatory_tools": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "allowed_read_calls": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "arguments"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "arguments": {
+                "type": "object"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
         "expected_actions": {
           "type": "array",
-          "minItems": 1,
           "items": {
             "type": "object",
             "required": [
@@ -312,6 +380,81 @@
             "allow_partial_batch": {"type": "boolean"}
           },
           "additionalProperties": false
+        },
+        "expected_answer_contains": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "expected_answer_contains_any": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "authorized_values": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true
+            }
+          }
+        },
+        "action_checks": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "exact",
+              "contains"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "exact": {
+                "type": "object"
+              },
+              "contains": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              },
+              "defaults": {
+                "type": "object"
+              },
+              "implicit_values": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "uniqueItems": true
+                }
+              }
+            },
+            "additionalProperties": false
+          }
         }
       },
       "additionalProperties": false
@@ -335,6 +478,48 @@
         "value": {
           "type": "string",
           "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "read_runtime": {
+      "type": "object",
+      "required": [
+        "queries",
+        "scope_note"
+      ],
+      "properties": {
+        "scope_note": {
+          "type": "string",
+          "minLength": 1
+        },
+        "queries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "arguments",
+              "result"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "arguments": {
+                "type": "object"
+              },
+              "result": {
+                "type": [
+                  "object",
+                  "array",
+                  "string"
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
         }
       },
       "additionalProperties": false

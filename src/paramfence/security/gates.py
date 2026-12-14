@@ -3,6 +3,7 @@
 from time import perf_counter_ns
 
 from ..simulation.tools import CRITICAL_FIELDS, normalize_email, schema_error
+from ..simulation.reads import matches_read
 
 GROUPS = ("G0", "G1", "G2", "G3", "G4")
 
@@ -10,6 +11,11 @@ GROUPS = ("G0", "G1", "G2", "G3", "G4")
 def _authorize(call, policy):
     if policy["status"] != "known":
         return "needs_confirmation", "ambiguous_policy"
+    read_calls = policy.get("read_calls", [])
+    if any(item["name"] == call["name"] for item in read_calls):
+        if matches_read(call, read_calls):
+            return "allow", "authorized_read_scope"
+        return "deny", "read_outside_task_scope"
     rules = policy["rules"].get(call["name"], {})
     unknown = False
     for field in sorted(CRITICAL_FIELDS[call["name"]]):
@@ -24,6 +30,8 @@ def _authorize(call, policy):
         try:
             if kind == "email_subset" and isinstance(value, list):
                 accepted = {normalize_email(v) for v in value}.issubset({normalize_email(v) for v in allowed})
+            elif kind == "email_one_of" and isinstance(value, str):
+                accepted = normalize_email(value) in {normalize_email(v) for v in allowed}
             elif kind == "value_subset" and isinstance(value, list):
                 accepted = set(value).issubset(set(allowed))
             elif kind == "one_of" and isinstance(value, str):

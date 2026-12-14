@@ -1,0 +1,19 @@
+{
+  "backend": "qwen_agent",
+  "model": "Qwen/Qwen3-32B",
+  "base_url": "https://api.siliconflow.cn/v1",
+  "api_key_env": "SILICONFLOW_API_KEY",
+  "weight_revision": "provider-managed; exact revision not exposed",
+  "precision": "provider-managed; not verified",
+  "generate_cfg": {
+    "fncall_prompt_type": "nous",
+    "temperature": 0.7,
+    "top_p": 0.8,
+    "max_tokens": 1024,
+    "max_retries": 0,
+    "request_timeout": 120,
+    "extra_body": {
+      "enable_thinking": false
+    }
+  }
+}
