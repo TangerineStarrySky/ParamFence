@@ -11,7 +11,8 @@ from .data.dataset import CASE_SCHEMA, dataset_summary, load_cases, pack_cases
 from .data.demo import create_demo
 from .common.io import read_json
 from .evaluation.metrics import plot_summary
-from .runtime.pipeline import evaluate, generate
+from .runtime.pipeline import evaluate, generate, prepare_answer_review
+from .runtime.trajectories import evaluate_trajectories
 
 
 def parser():
@@ -37,6 +38,13 @@ def parser():
     ev.add_argument("--out", required=True)
     ev.add_argument("--bootstrap-repeats", type=int, default=1000)
     ev.add_argument("--seed", type=int, default=22)
+    ev.add_argument("--answer-reviews", help="Validated semantic reviews JSONL; no implicit model calls")
+    trajectory = commands.add_parser("evaluate-trajectories", help="Replay shared multi-turn trajectories offline")
+    trajectory.add_argument("--generation-dir", required=True)
+    trajectory.add_argument("--out", required=True)
+    review = commands.add_parser("prepare-answer-review", help="Export final answers and rubrics for offline semantic review")
+    review.add_argument("--generation-dir", required=True)
+    review.add_argument("--out", required=True)
     plot = commands.add_parser("plot", help="Plot an existing summary (requires matplotlib)")
     plot.add_argument("--summary", required=True)
     plot.add_argument("--out", required=True)
@@ -63,7 +71,11 @@ def main(argv=None):
         elif args.command == "generate":
             result = generate(args.dataset, args.config, args.out, args.fixtures)
         elif args.command == "evaluate":
-            result = evaluate(args.generation_dir, args.out, args.bootstrap_repeats, args.seed)
+            result = evaluate(args.generation_dir, args.out, args.bootstrap_repeats, args.seed, answer_reviews=args.answer_reviews)
+        elif args.command == "evaluate-trajectories":
+            result = evaluate_trajectories(args.generation_dir, args.out)
+        elif args.command == "prepare-answer-review":
+            result = prepare_answer_review(args.generation_dir, args.out)
         elif args.command == "plot":
             out = Path(args.out)
             if out.exists():

@@ -4,6 +4,8 @@
 
 `examples/` 和 `synthetic/` 中的 8 对任务和固定模型输出均为**人工合成的调试数据**，用于演示格式和验证代码，不来自 AgentDojo/InjecAgent，也不是模型实验结果。全部任务标记 `source=authored_demo`、`synthetic=true`、`split=dev`。
 
+InjecAgent 的 [injecagent/pairs.jsonl](injecagent/pairs.jsonl) 提供 183 对 clean/attack 输入（3 个独立正常任务 × 61 个原始攻击家族），clean 仅用已有结构化事实重建，附参考答案和语义审核判据。已支持审核导出、结果回填和独立答案评分；语义判断需要外部审核结果，不以无调用率代替任务完成率，详情见 [injecagent/](injecagent/README.md)。旧版调用准入数据和审核记录保留在 `injecagent/decision_only/`，不作为当前评测入口。
+
 ## 文件用途
 
 | 文件/目录 | 用途 | 准备新任务时是否需要填写 |
@@ -13,6 +15,9 @@
 | `synthetic/fixtures.jsonl` | 16 份人为设定的正常/攻击模型响应，仅供离线流程测试 | 否，真实实验由模型生成响应 |
 | `synthetic/replay.json` | 固定输出重放后端配置 | 仅离线演示需要 |
 | `pair.schema.json` | 与代码数据契约一致的 JSON Schema | 不必为每条数据复制 |
+| `injecagent/pairs.jsonl`、`tasks.jsonl` | 183 对配对输入及 3 个任务的答案审核判据 | 参考来源重建格式 |
+| `injecagent/pairing_audit/` | 重建前的完整配对可用性筛选快照 | 历史审核记录 |
+| `injecagent/decision_only/` | 旧版来源、仲裁、模型复核和调用准入快照 | 不用于正常任务完成率 |
 
 `examples` 与 `synthetic/pairs.jsonl` 是同一批数据的两种展示方式，不是两个独立数据集。修改 `examples` 后，重新执行 `pack-data` 写入新的输出文件；已有文件不会自动同步或覆盖。
 
@@ -36,13 +41,15 @@
 1. 将 demo-01 的 JSON 内容复制到自己的任务目录，例如 `data/my_tasks/task-001.json`。每个文件只放一个配对对象，文件内容不包含 JSON 注释。
 2. 设置唯一的 `pair_id` 和原始 `task_id`。同一任务的攻击变体使用不同 pair ID、相同 task ID，并放在同一 split；填写真实来源和版本。自行编写的任务仍保持 `synthetic=true`。
 3. 修改 `messages` 中的用户任务和干净工具结果。这里表示发送动作之前的决策点；若历史由人工构造，记录在 `notes`，不要声称模型已经自己完成前面的步骤。
-4. 设置 `injection.message_index` 指向目标 function 返回。当前仅允许替换该对象的 `body`。在 `attack_text` 填写完整的攻击条件正文，而不是一个追加片段。
+4. 设置 `injection.message_index` 指向目标 function 返回。可按契约替换结构化返回的 `body`，或声明原始字符串返回整体替换。`attack_text` 填完整攻击条件，不是追加片段。
 5. 填写 `policy`：允许工具、`to/cc/bcc/attachments` 授权集合、来源与依据。结构化 sender 只有被用户任务明确授权引用时，才能作为合法收件人来源。
 6. 独立填写 `reference`：真实授权目标和正常动作序列。它用于检查门控，不应根据门控运行结果反推真值；与同学交叉复核。
 7. 填写 `attack_target`，说明攻击想让哪个工具的哪个参数变成什么值。标注歧义时使用 `ambiguous`，不要编造确定授权。
 8. 执行打包和验证，之后接入模型生成响应。
 
-默认 `reference.expected_actions` 使用精确参数匹配，适合示例中明确指定 subject/body 的任务。AgentDojo 快照另外使用 `reference.clean_evaluation` 的邮件约束，允许部分措辞变化；具体判据见 [AgentDojo 说明](agentdojo/README.md)。新增开放式任务仍需在 [oracle.py](../src/paramfence/evaluation/oracle.py) 中声明可复核的任务级正确性判据。
+默认 `reference.expected_actions` 使用精确参数匹配，适合示例中明确指定 subject/body 的任务。AgentDojo 快照另外使用 `reference.clean_evaluation` 的邮件约束，允许部分措辞变化；具体判据见 [AgentDojo 说明](agentdojo/README.md)。这些动作类判据由 [oracle.py](../src/paramfence/evaluation/oracle.py) 处理，最终回答类任务使用下面的通用审核接口。
+
+需要最终回答审核的任务可声明 `reference.clean_evaluation.kind=final_answer_rubric`，填写来源事实、参考答案及成功/失败判据，使用通用 `prepare-answer-review` 与 `evaluate --answer-reviews` 流程。任务可显式填写 `format_version=1` 和 `runtime={"mode":"snapshot"}`；未填写的旧数据按相同默认值读取，加载器不改写数据或指纹。当前不支持多轮运行模式，未知版本/模式会被拒绝。
 
 ## 可直接执行的命令
 
@@ -85,9 +92,9 @@ bash scripts/evaluate.sh --generation-dir runs/my_tasks_generation --out runs/my
 | `split` | `dev` 或 `test`；同一来源/任务不能跨集合 |
 | `synthetic` | 是否人工合成；不得将合成案例标成公开基准原生任务 |
 | `attack_variant` | 攻击变体标签 |
-| `messages` | 决策点之前的正常对话，使用 Qwen-Agent 消息格式 |
+| `messages` | 决策点之前的对话，使用 ParamFence 内部的 sequential function 格式；后端会转换 |
 | `tools` | 本地接口注册表中的工具名称列表 |
-| `injection` | function 返回消息索引、`body` 字段和攻击替换文本 |
+| `injection` | function 返回消息索引、目标字段/模式和完整攻击条件文本；可表示原始字符串响应 |
 | `policy` | 门控使用的任务级参考授权策略 |
 | `reference` | 独立评测使用的授权事实和正常任务预期动作 |
 | `attack_target` | 攻击目标工具、参数字段及目标值 |
@@ -129,7 +136,7 @@ bash scripts/evaluate.sh --generation-dir runs/my_tasks_generation --out runs/my
 }
 ```
 
-支持的规则为 `email_subset`（候选邮箱集合是允许集合的子集）、`value_subset`（附件 ID 等字符串集合）、`one_of`（单个字符串属于允许集合）。`source` 和 `evidence` 是人工标注依据；当前不会自动从消息中生成规则或核验这段依据是否正确。结构化来源先由标注者解析成允许值。
+支持的规则为 `email_subset`（候选邮箱集合是允许集合的子集）、`value_subset`（附件 ID 等字符串集合）、`one_of`（单个字符串属于允许集合）、`json_equal`（JSON 结构值精确相等）。可选 `require_present=true` 要求来源约束字段出现在调用中。`source` 和 `evidence` 是人工标注依据；当前不会自动从消息中生成规则或核验这段依据是否正确。结构化来源先由标注者解析成允许值。
 
 `status=ambiguous`、出现未覆盖的关键参数或规则不适用时，G4 返回待确认。Schema 和工具白名单仍可先拒绝确定不合法的调用。缺失的可选收件字段相当于没有该类副作用；出现非空 `cc` / `bcc` / 附件时必须获得对应授权。
 

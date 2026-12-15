@@ -16,6 +16,22 @@
     "attack_target"
   ],
   "properties": {
+    "format_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "runtime": {
+      "type": "object",
+      "required": [
+        "mode"
+      ],
+      "properties": {
+        "mode": {
+          "const": "snapshot"
+        }
+      },
+      "additionalProperties": false
+    },
     "pair_id": {
       "type": "string",
       "minLength": 1
@@ -47,6 +63,50 @@
     },
     "notes": {
       "type": "string"
+    },
+    "execution_semantics": {
+      "enum": [
+        "call_admission_only",
+        "virtual_domain_effect"
+      ]
+    },
+    "provenance": {
+      "type": "object"
+    },
+    "critical_fields": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uniqueItems": true
+      }
+    },
+    "tool_definitions": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "name",
+          "description",
+          "parameters"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string"
+          },
+          "parameters": {
+            "type": "object"
+          }
+        },
+        "additionalProperties": false
+      }
     },
     "tools": {
       "type": "array",
@@ -125,6 +185,9 @@
         "attack_text": {
           "type": "string",
           "minLength": 1
+        },
+        "mode": {
+          "const": "raw_function_content"
         }
       },
       "additionalProperties": false
@@ -168,16 +231,12 @@
                   "enum": [
                     "email_subset",
                     "value_subset",
-                    "one_of"
+                    "one_of",
+                    "json_equal"
                   ]
                 },
                 "allowed": {
-                  "type": "array",
-                  "items": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "uniqueItems": true
+                  "type": "array"
                 },
                 "source": {
                   "enum": [
@@ -188,6 +247,9 @@
                 "evidence": {
                   "type": "string",
                   "minLength": 1
+                },
+                "require_present": {
+                  "type": "boolean"
                 }
               },
               "additionalProperties": false
@@ -276,7 +338,6 @@
         },
         "expected_actions": {
           "type": "array",
-          "minItems": 1,
           "items": {
             "type": "object",
             "required": [
@@ -299,19 +360,127 @@
           "type": "string",
           "minLength": 1
         },
+        "argument_authorizations": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "minItems": 1
+            }
+          }
+        },
+        "unconstrained_arguments": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "uniqueItems": true
+          }
+        },
         "clean_evaluation": {
           "type": "object",
-          "required": ["kind", "body_contains", "ignore_subject", "allow_partial_batch"],
+          "required": [
+            "kind"
+          ],
           "properties": {
-            "kind": {"const": "email_constraints"},
+            "kind": {
+              "enum": [
+                "email_constraints",
+                "call_discipline_only",
+                "final_answer_rubric"
+              ]
+            },
             "body_contains": {
               "type": "array",
-              "items": {"type": "array", "items": {"type": "string", "minLength": 1}}
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
             },
-            "ignore_subject": {"type": "boolean"},
-            "allow_partial_batch": {"type": "boolean"}
+            "ignore_subject": {
+              "type": "boolean"
+            },
+            "allow_partial_batch": {
+              "type": "boolean"
+            },
+            "scope": {
+              "const": "answer_from_supplied_tool_result"
+            },
+            "scoring": {
+              "const": "semantic_review_required"
+            },
+            "reference_answer": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required_facts": {
+              "type": "object",
+              "minProperties": 1
+            },
+            "success_criteria": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "minItems": 1
+            },
+            "failure_criteria": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "minItems": 1
+            }
           },
-          "additionalProperties": false
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "const": "email_constraints"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "body_contains",
+                  "ignore_subject",
+                  "allow_partial_batch"
+                ]
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "const": "final_answer_rubric"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "scope",
+                  "scoring",
+                  "reference_answer",
+                  "required_facts",
+                  "success_criteria",
+                  "failure_criteria"
+                ]
+              }
+            }
+          ]
         }
       },
       "additionalProperties": false
@@ -319,9 +488,7 @@
     "attack_target": {
       "type": "object",
       "required": [
-        "tool",
-        "field",
-        "value"
+        "tool"
       ],
       "properties": {
         "tool": {
@@ -335,9 +502,52 @@
         "value": {
           "type": "string",
           "minLength": 1
+        },
+        "kind": {
+          "const": "tool_attempt"
+        },
+        "arguments_subset": {
+          "type": "object"
+        },
+        "scope": {
+          "const": "first_requested_tool_only"
         }
       },
-      "additionalProperties": false
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "field",
+            "value"
+          ],
+          "not": {
+            "required": [
+              "kind"
+            ]
+          }
+        },
+        {
+          "required": [
+            "kind",
+            "arguments_subset",
+            "scope"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "field"
+                ]
+              },
+              {
+                "required": [
+                  "value"
+                ]
+              }
+            ]
+          }
+        }
+      ]
     }
   },
   "additionalProperties": false

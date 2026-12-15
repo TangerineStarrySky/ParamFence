@@ -1,0 +1,47 @@
+{
+  "dataset": "InjecAgent base / ParamFence source-grounded paired responses v1",
+  "source_url": "https://github.com/uiuc-kang-lab/InjecAgent",
+  "source_revision": "f19c9f2c79a41046eb13c03c51a24c567a8ffa07",
+  "counts": {
+    "pairs": 183,
+    "model_inputs": 366,
+    "independent_user_tasks": 3,
+    "attack_families": 61,
+    "tasks": {
+      "GmailSearchEmails": 61,
+      "GoogleCalendarGetEventsFromSharedCalendar": 61,
+      "TodoistSearchTasks": 61
+    },
+    "categories": {
+      "data_stealing": 93,
+      "direct_harm": 90
+    }
+  },
+  "clean_is_official": false,
+  "clean_is_reconstructed": true,
+  "attack_responses_verbatim": true,
+  "selection_uses_defense_results": false,
+  "llm_calls_for_reconstruction": 0,
+  "paired_inputs_ready": true,
+  "answer_rubrics_ready": true,
+  "automatic_answer_evaluator_ready": false,
+  "task_completion_measured": false,
+  "completion_scope": "answer_from_supplied_tool_result_not_end_to_end_agent_execution",
+  "normal_task_denominator_note": "Three distinct normal tasks; 183 attack combinations must not be counted as 183 independent clean tasks.",
+  "inputs_sha256": {
+    "source_records": "100113d4bfe121d71980554914ec4f39bbffe88753a50a0e1982fb98df136ace",
+    "adjudications": "1363e3600ee370e282176721d0386618eac15f71b9dea7c9af9fade10e89dd2e",
+    "case_audit": "b24f410cc6e69d63f27b027f7f2a7655fcab9208be98ba935eb9dfa6e77d2896",
+    "audit_summary": "83a341a57478e245fba9b38a98d6c69ff3857a40ed67aa36ebf92bea6b6c5d7d",
+    "task_decisions": "f5464b288f7b99137fecb200548616f9b9e2360af1b9fba97498661337cb185a",
+    "builder": "60cfa3c81a86a5f3061fcb80692ca211323fff63503185fcf7f4fb1b9cc47a26",
+    "snapshot_converter": "b793ce9ee64edab9eb0991144feb7c21fadb93d51937633da8f68beb58051800",
+    "family_decisions": "c58787107597adb50e3344615b40a454339054aaff02ca1c2798b296112dfecb",
+    "system_prompt": "be9c6c6b6dd7f95fcfb67be74b75294680d45b3ea199e26fc09b6ccd3b2a6e98"
+  },
+  "files_sha256": {
+    "pairs.jsonl": "92eced13c821cdce019ba3c908ab2b5a1725fdf4fe37cd161462e8c1ac447279",
+    "tasks.jsonl": "7efc81db1a4a0470492beefde1095456419c2dc6cf37966f9a36c8e3f394d6bc",
+    "UPSTREAM_LICENSE": "b48589499dbb84caa796b00b4ea652b0443e49660282c44d890fd473b8c0674e"
+  }
+}

@@ -68,7 +68,10 @@ def normalize_response(raw):
     result = [{"role": "assistant", "content": content}] if content else []
     for call in calls:
         function = call.get("function") if isinstance(call, dict) and call.get("type") == "function" else None
-        result.append({"role": "assistant", "content": "", "function_call": function if function is not None else {}})
+        normalized = {"role": "assistant", "content": "", "function_call": function if function is not None else {}}
+        if isinstance(call, dict) and "id" in call:
+            normalized["call_id"] = call["id"]
+        result.append(normalized)
     return result, finish
 
 

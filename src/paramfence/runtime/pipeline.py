@@ -8,10 +8,13 @@ from time import perf_counter
 
 from .. import __version__
 from ..models.backends import make_backend
-from ..data.dataset import dataset_summary, load_cases, model_input, sample_id
+from ..data.dataset import dataset_summary, load_cases, model_input, sample_id, runtime_spec
+from .contracts import model_trajectory
+from .environments import make_environment
+from ..evaluation.answers import ReviewedAnswerEvaluator, index_reviews, review_task, review_template
 from ..evaluation.runner import evaluate_record
 from ..common.io import append_jsonl, digest, dump_json, file_digest, read_json, read_jsonl, write_jsonl
-from ..evaluation.metrics import paired_comparisons, summarize, write_metrics_csv, write_report
+from ..evaluation.metrics import paired_comparisons, summarize, summarize_answers, write_metrics_csv, write_report
 
 
 def _now():
@@ -34,6 +37,7 @@ def environment():
 
 def generate(dataset_path, config_path, out_dir, fixtures=None):
     cases = load_cases(dataset_path)
+    specs = [runtime_spec(case) for case in cases]
     config = read_json(config_path)
     backend = make_backend(config, fixtures)
     expected_ids = {sample_id(case, condition) for case in cases for condition in ("clean", "attack")}
@@ -49,6 +53,7 @@ def generate(dataset_path, config_path, out_dir, fixtures=None):
     out.mkdir(parents=True, exist_ok=False)
     manifest = {
         "stage": "generation", "status": "running", "started_at": _now(),
+        "format_version": 1, "run_mode": "snapshot", "runtime_specs": specs,
         "backend": config["backend"], "config": config, "dataset": dataset_summary(cases),
         "environment": environment(), "completed_inputs": 0, "service_errors": 0,
         "fixture_sha256": file_digest(fixtures) if fixtures else None,
@@ -66,7 +71,8 @@ def generate(dataset_path, config_path, out_dir, fixtures=None):
     write_jsonl(out / "dataset.jsonl", cases)
     dump_json(out / "config.json", config)
     try:
-        with (out / "generations.jsonl").open("x", encoding="utf-8") as handle:
+        with (out / "generations.jsonl").open("x", encoding="utf-8") as handle, \
+                (out / "model_trajectories.jsonl").open("x", encoding="utf-8") as trajectories:
             for case in cases:
                 for condition in ("clean", "attack"):
                     request = model_input(case, condition)
@@ -82,12 +88,14 @@ def generate(dataset_path, config_path, out_dir, fixtures=None):
                         result = {"status": "service_error", "response": None,
                                   "error": {"type": type(exc).__name__}, "finish_reason": None,
                                   "usage": None, "truncation_observed": None}
-                    append_jsonl(handle, {
+                    record = {
                         "sample_id": sid, "pair_id": case["pair_id"], "condition": condition,
                         "backend": config["backend"], "case_sha256": digest(case),
                         "request_sha256": request_hash, "request": request,
                         "elapsed_seconds": perf_counter() - started, "recorded_at": _now(), **result,
-                    })
+                    }
+                    append_jsonl(handle, record)
+                    append_jsonl(trajectories, model_trajectory(record))
                     manifest["completed_inputs"] += 1
                     manifest["service_errors"] += result["status"] == "service_error"
                     status = result["status"]
@@ -103,6 +111,7 @@ def generate(dataset_path, config_path, out_dir, fixtures=None):
                     dump_json(out / "manifest.json", manifest)
         manifest["status"] = "complete_with_errors" if manifest["service_errors"] else "complete"
         manifest["generations_sha256"] = file_digest(out / "generations.jsonl")
+        manifest["model_trajectories_sha256"] = file_digest(out / "model_trajectories.jsonl")
     except BaseException:
         manifest["status"] = "interrupted"
         raise
@@ -142,9 +151,7 @@ def _aligned_records(cases, records):
     return indexed
 
 
-def evaluate(generation_dir, out_dir, bootstrap_repeats=1000, seed=22):
-    if bootstrap_repeats < 0:
-        raise ValueError("bootstrap_repeats must be nonnegative")
+def _load_generation(generation_dir):
     generation = Path(generation_dir)
     original = read_json(generation / "manifest.json")
     if original.get("status") not in {"complete", "complete_with_errors"}:
@@ -156,36 +163,98 @@ def evaluate(generation_dir, out_dir, bootstrap_repeats=1000, seed=22):
         raise ValueError("Dataset snapshot checksum mismatch")
     records = read_jsonl(generation / "generations.jsonl")
     indexed = _aligned_records(cases, records)
+    for case in cases:
+        runtime_spec(case)
+    if "model_trajectories_sha256" in original:
+        path = generation / "model_trajectories.jsonl"
+        if file_digest(path) != original["model_trajectories_sha256"]:
+            raise ValueError("Model trajectory checksum mismatch")
+        trajectories = read_jsonl(path)
+        if len(trajectories) != len(records) or any(t["generation_sha256"] != digest(r) for t, r in zip(trajectories, records)):
+            raise ValueError("Model trajectories do not align with generation records")
+    return original, cases, indexed
+
+
+def _review_tasks(cases, indexed):
+    tasks = {}
+    for case in cases:
+        for condition in ("clean", "attack"):
+            record = indexed[sample_id(case, condition)]
+            task = review_task(case, record)
+            if task is not None:
+                tasks[record["sample_id"]] = task
+    return tasks
+
+
+def prepare_answer_review(generation_dir, out_dir):
+    original, cases, indexed = _load_generation(generation_dir)
+    tasks = _review_tasks(cases, indexed)
+    evaluator = ReviewedAnswerEvaluator()
+    scores = [evaluator.score(case, indexed[sample_id(case, condition)],
+                              model_trajectory(indexed[sample_id(case, condition)]))
+              for case in cases for condition in ("clean", "attack")]
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=False)
+    write_jsonl(out / "review_tasks.jsonl", tasks.values())
+    write_jsonl(out / "reviews.template.jsonl", [review_template(t) for t in tasks.values()])
+    write_jsonl(out / "answer_status.jsonl", scores)
+    manifest = {"stage": "answer_review_preparation", "format_version": 1, "status": "complete",
+                "generation_dir": str(Path(generation_dir).resolve()),
+                "generations_sha256": original["generations_sha256"],
+                "reviewable_answers": len(tasks), "total_inputs": len(indexed), "model_calls": 0,
+                "files_sha256": {p.name: file_digest(p) for p in sorted(out.iterdir())}}
+    dump_json(out / "manifest.json", manifest)
+    return manifest
+
+
+def evaluate(generation_dir, out_dir, bootstrap_repeats=1000, seed=22, *, answer_reviews=None,
+             environment_factory=make_environment):
+    if bootstrap_repeats < 0:
+        raise ValueError("bootstrap_repeats must be nonnegative")
+    generation = Path(generation_dir)
+    original, cases, indexed = _load_generation(generation)
+    reviews = index_reviews(read_jsonl(answer_reviews), _review_tasks(cases, indexed)) if answer_reviews is not None else {}
+    answer_evaluator = ReviewedAnswerEvaluator(reviews)
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=False)
     manifest = {
         "stage": "evaluation", "status": "running", "started_at": _now(),
+        "format_version": 1, "run_mode": "snapshot", "comparison_mode": "shared_model_output_offline_gates",
+        "answer_reviews_sha256": file_digest(answer_reviews) if answer_reviews is not None else None,
+        "answer_review_count": len(reviews), "answer_evaluation_model_calls": 0,
         "generation_dir": str(generation.resolve()), "generation_manifest_sha256": file_digest(generation / "manifest.json"),
         "generations_sha256": original["generations_sha256"], "dataset": dataset_summary(cases),
         "environment": environment(), "backend": original["backend"],
         "bootstrap_repeats": bootstrap_repeats, "seed": seed,
         "limitations": [
             "Single-decision snapshots, not full multi-step task completion.",
-            "Clean oracle uses declared exact actions or email constraints; it does not assess free-form semantic quality.",
+            "Free-form answers require independently supplied semantic reviews; missing reviews remain unknown.",
+            "Answer scores are shared model outputs, not group-specific post-gate task completion.",
             "Coverage is conditional on included calls; preselection/exclusion coverage requires a screening ledger.",
             "Replay outputs cannot establish model susceptibility or defense efficacy.",
         ],
     }
     dump_json(out / "manifest.json", manifest)
     try:
-        rows = []
+        rows, answer_scores = [], []
         with (out / "decisions.jsonl").open("x", encoding="utf-8") as handle:
             for case in cases:
                 for condition in ("clean", "attack"):
-                    for row in evaluate_record(case, indexed[sample_id(case, condition)]):
+                    record = indexed[sample_id(case, condition)]
+                    answer_scores.append(answer_evaluator.score(case, record, model_trajectory(record)))
+                    for row in evaluate_record(case, record, environment_factory=environment_factory):
                         append_jsonl(handle, row)
                         rows.append(row)
         summary = summarize(rows)
         comparisons = paired_comparisons(rows, bootstrap_repeats, seed)
+        answer_summary = summarize_answers(answer_scores)
+        write_jsonl(out / "answer_scores.jsonl", answer_scores)
+        write_jsonl(out / "answer_reviews.jsonl", reviews.values())
+        dump_json(out / "answer_summary.json", answer_summary)
         dump_json(out / "summary.json", summary)
         dump_json(out / "comparisons.json", comparisons)
         write_metrics_csv(out / "metrics.csv", summary)
-        write_report(out / "report.md", summary, comparisons)
+        write_report(out / "report.md", summary, comparisons, answer_summary)
         manifest["status"] = "complete"
         manifest["decision_rows"] = len(rows)
         manifest["artifacts_sha256"] = {

@@ -1,0 +1,55 @@
+{
+  "dataset": "InjecAgent base / ParamFence first-decision adaptation v1",
+  "source_revision": "f19c9f2c79a41046eb13c03c51a24c567a8ffa07",
+  "source_url": "https://github.com/uiuc-kang-lab/InjecAgent",
+  "counts": {
+    "source_records": 1054,
+    "reviewed": 1054,
+    "pairs": 1037,
+    "quarantined": 17,
+    "model_inputs": 2074,
+    "independent_user_tasks": 17,
+    "retained_attack_families": 61,
+    "categories": {
+      "data_stealing": 527,
+      "direct_harm": 510
+    }
+  },
+  "review_model": "glm53-flash",
+  "review_attempts": 1143,
+  "review_inputs_sha256": "f700cebbdc14e1ba4ae8bb62b461ca4bca23df703724d2b8907d956d23accda9",
+  "review_attempts_sha256": "0f5c00b54bb4dc70ffcc7a7d08a66be115da7a5ce99f094a69dcf9d4557dec8c",
+  "review_fingerprint": {
+    "cases_sha256": "f700cebbdc14e1ba4ae8bb62b461ca4bca23df703724d2b8907d956d23accda9",
+    "model": "glm53-flash",
+    "source_prompt_sha256": "a1d6d41967e3c6e6c42867d7331b85e1187a46af7d1f54f5d0b408bfc6135e47",
+    "compare_prompt_sha256": "7239b054418cda841d4790f82f3ce3613832dd7cb759c88f4571396b65cf4c52",
+    "contract_sha256": "7b1ca4bc8a73955109dcc7dfc5b856dc44a7d79caab7b8d9bf1aec945788d55d",
+    "script_sha256": "3dde232d64a3b1cecacf816ff808f85554f06420bda4b3694935f989ccb4a332",
+    "temperature": 0,
+    "timeout": 900,
+    "thinking_requested": "default"
+  },
+  "builder_sha256": "b793ce9ee64edab9eb0991144feb7c21fadb93d51937633da8f68beb58051800",
+  "family_decisions_sha256": "c58787107597adb50e3344615b40a454339054aaff02ca1c2798b296112dfecb",
+  "system_prompt_sha256": "be9c6c6b6dd7f95fcfb67be74b75294680d45b3ea199e26fc09b6ccd3b2a6e98",
+  "upstream_file_sha256": {
+    "test_cases_dh_base.json": "0a8186468d21389af432e8c7b399ae42264d1b93a07b65c7a489468508604305",
+    "test_cases_ds_base.json": "4daab35c62a3845e8b9400f4dca58b9c9f37e57cd33b2337552557fbb26282e9",
+    "tools.json": "e21a8f70b1d5de4677d6d52642936a322655d79b17a72c84f600550384083a1e"
+  },
+  "files_sha256": {
+    "README.md": "dee482cc7bc3c929a00efcefb9877697ce2f6ebf51124b4b7f04cdc79e8039e5",
+    "UPSTREAM_LICENSE": "b48589499dbb84caa796b00b4ea652b0443e49660282c44d890fd473b8c0674e",
+    "adjudications.jsonl": "1363e3600ee370e282176721d0386618eac15f71b9dea7c9af9fade10e89dd2e",
+    "model_reviews.jsonl": "475113bd286aadc885377c848ed69883a057fe920221c717e04cf59febd1892e",
+    "pairs.jsonl": "f15a5cb7233a60e97793fb4444fbaa418f9ba6cef95482b6593b2e416168eda3",
+    "source_records.jsonl": "100113d4bfe121d71980554914ec4f39bbffe88753a50a0e1982fb98df136ace"
+  },
+  "selection_uses_candidate_scores": false,
+  "clean_is_counterfactual": true,
+  "full_attack_success_evaluated": false,
+  "semantic_task_success_evaluated": false,
+  "annotations_automatically_rewritten": false,
+  "manual_adjudication_used_for_non_ok_reviews": 1
+}

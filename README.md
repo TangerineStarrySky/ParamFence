@@ -8,7 +8,7 @@ ParamFence 是一个单步工具调用评测框架，比较 G0 无门控、G1 Sc
 
 目前已实现可运行的离线闭环、Qwen-Agent 本地模型接入和 SiliconFlow API 接入。`data/examples` 与 `data/synthetic` 是人工构造的程序验证样例；[data/agentdojo](data/agentdojo/README.md) 提供 3 个官方任务的单步开发快照，保留来源、攻击类型和校验和。它们用于跑通接口、理解数据和继续开发，不是最终评测集，也不等同完整 AgentDojo 评测。数据字段、授权标注和评测口径见 [data/README.md](data/README.md)。
 
-当前数据准备使用独立的 [InjecAgent 官方 base 标注管线](scripts/injecagent/annotation/README.md)。1,054 条候选标注已完成自动结构与引文校验，本地结果保存在 Git 忽略的 `runs/injecagent_natural_annotation_v1/`。人工语义复核、评测数据冻结及到核心框架的适配尚未完成；这些标注文件不能直接作为 `generate --dataset` 的输入。
+InjecAgent 的来源标注、筛选和重建代码位于 [scripts/injecagent/](scripts/injecagent/README.md)。当前 [data/injecagent/pairs.jsonl](data/injecagent/pairs.jsonl) 含 183 对输入（3 个正常任务 × 61 个原始攻击家族），clean 仅依据已有事实重建。已接入通用快照运行、回答审核导出/回填及独立答案报告；不会把无调用当作回答正确，也不会隐式调用审核模型。使用方法见 [InjecAgent 数据说明](data/injecagent/README.md#接入核心框架)。
 
 ## 快速运行
 
@@ -140,10 +140,14 @@ src/paramfence/
     tools.py          邮件工具 Schema、地址规范化
     executor.py       内存虚拟执行器
   evaluation/
+    contracts.py      通用评分器接口、判定状态、证据与评分范围
+    answers.py        最终回答审核导出契约、回填校验与独立评分
     oracle.py         独立参考标注与正确性判断
     runner.py         同一输出在五组上的逐调用评测
     metrics.py        指标、配对统计、报告与绘图
   runtime/
+    contracts.py      模型轮次与门控轨迹记录
+    environments.py   环境接口、准入快照与现有演示模拟器适配
     pipeline.py       生成/评测编排、快照、运行状态与源码指纹
 data/                 与 src 同级，存放数据文件
   README.md           样例索引与新数据准备步骤
@@ -151,11 +155,13 @@ data/                 与 src 同级，存放数据文件
   synthetic/          等价的批量 pairs.jsonl、固定 fixtures 与重放配置
   pair.schema.json    数据格式的 JSON Schema
   agentdojo/          官方开发快照、来源材料与数据说明
+  injecagent/         183 对来源事实重建输入、答案判据及审核溯源
 scripts/              运行入口与独立的基准数据准备管线
   prepare_data.sh     将逐条 JSON 校验并打包为 JSONL
   run_demo.sh         离线示例
   generate.sh         模型生成或固定输出重放
   evaluate.sh         G0–G4 评测
+  prepare_answer_review.sh  导出最终回答的语义审核任务（离线）
   test.sh             测试入口
   agentdojo/          AgentDojo 官方样例提取脚本与说明
   injecagent/         InjecAgent 数据处理管线
@@ -166,4 +172,4 @@ configs/          模型连接示例
 
 核心框架放在 `src/paramfence`；基准数据提取与标注管线按来源放在根目录 `scripts/` 的子目录，数据放在根目录 `data/`。`src/paramfence/runtime` 负责串联核心模块；`src/paramfence/security` 不调用模型或读取评测真值；`src/paramfence/evaluation/oracle.py` 使用独立参考标注。数据准备脚本可以调用核心框架的校验接口，核心框架不导入 `scripts/` 或依赖特定基准的提取代码。模型后端代码放入 `src/paramfence/models`。
 
-当前官方快照使用明确声明的邮件约束判据，其他任务默认精确参数匹配。完整 AgentDojo 工具环境、开放式邮件语义质量判据及人工交叉复核仍未完成。数据准备方法及当前支持范围见[数据说明](data/README.md)，运行入口见[脚本说明](scripts/README.md)。
+快照运行通过 `runtime/environments.py` 隔离调用准入与模拟执行，`evaluation/contracts.py` 统一评分状态。现有官方邮件快照沿用动作约束；声明 `final_answer_rubric` 的任务使用独立语义审核结果，不按数据来源分支。原有 `generate/evaluate` 保持单轮快照行为；新增 `runtime/trajectories.py` 支持共享有界多轮候选生成与 G0–G4 离线前缀重放，门控不反馈模型。InjecAgent 沿用官方阶段边界，中间步骤优先使用官方缓存，缺失时通过明确配置的 `glm53-flash` 生成并缓存模拟反馈；终止动作不再索要反馈，失败反馈保留未知。适配、已有轨迹修正及重评入口见 [共享轨迹运行说明](scripts/injecagent/runtime/README.md)。尚未接入完整 AgentDojo 环境。数据准备方法及当前支持范围见[数据说明](data/README.md)，运行入口见[脚本说明](scripts/README.md)。

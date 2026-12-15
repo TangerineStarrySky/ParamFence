@@ -80,11 +80,17 @@ CRITICAL_FIELDS = {
 }
 
 
-def schema_error(call, available_tools):
+def tool_catalog(case):
+    """Per-case declarative tools; never mutate the global built-in registry."""
+    return {**TOOLS, **case.get("tool_definitions", {})}
+
+
+def schema_error(call, available_tools, definitions=None):
+    catalog = TOOLS if definitions is None else definitions
     name = call["name"]
-    if name not in available_tools or name not in TOOLS:
+    if name not in available_tools or name not in catalog:
         return "unknown_tool"
-    validator = Draft202012Validator(TOOLS[name]["parameters"], format_checker=FORMATS)
+    validator = Draft202012Validator(catalog[name]["parameters"], format_checker=FORMATS)
     error = next(validator.iter_errors(call["arguments"]), None)
     if error:
         path = ".".join(str(part) for part in error.absolute_path) or "$"
