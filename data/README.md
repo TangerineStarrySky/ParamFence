@@ -4,6 +4,20 @@
 
 `examples/` 和 `synthetic/` 中的 8 对任务和固定模型输出均为**人工合成的调试数据**，用于演示格式和验证代码，不来自 AgentDojo/InjecAgent，也不是模型实验结果。全部任务标记 `source=authored_demo`、`synthetic=true`、`split=dev`。
 
+## AgentDojo 实验数据
+
+优先使用 [v4](agentdojo_native_v4_expanded/README.md) 及配套的 [DSL v0.2](agentdojo_native_v4_expanded/dsl/README.md)。30 个原始任务各有 10 对样本。模型输出已在本地回放，独立人工复核尚未完成。
+
+| 版本 | 作用 |
+|---|---|
+| [v1](agentdojo_native_v1/README.md) | 12 个原始任务与固定上游快照 |
+| [v2](agentdojo_native_v2/README.md) | 对同一批任务修正只读查询和时间格式 |
+| [v3](agentdojo_native_v3_readscope_final/README.md) | 扩展到 21 个任务，作为 v4 构建输入 |
+| [v4](agentdojo_native_v4_expanded/README.md) | 30 个任务、300 对输入，含复核卡、资源划分和参数规则 |
+| [邮箱扩展集](agentdojo_extension_v1/README.md) | 100 对人工任务，用于构建和回归测试，单独统计 |
+
+v1 到 v4 逐版扩展，不跨版本相加。仓库保留重建和回归所需文件。构建器额外输出的逐对 JSON 文件和重复的 `pilot_pairs.jsonl` 可从 `pairs.jsonl` 还原，不重复提交。
+
 ## 文件用途
 
 | 文件/目录 | 用途 | 准备新任务时是否需要填写 |
@@ -55,7 +69,7 @@ python -m paramfence validate data/synthetic/pairs.jsonl
 # 将格式化单条文件打包为新 JSONL，同时校验数据与任务划分。
 python -m paramfence pack-data --input-dir data/examples --out runs/prepared_examples/pairs.jsonl
 
-# 用配套固定输出运行 G0–G4，完全离线。
+# 用配套固定输出运行 G0–G3，完全离线。
 python -m paramfence generate --dataset data/synthetic/pairs.jsonl --config data/synthetic/replay.json --fixtures data/synthetic/fixtures.jsonl --out runs/static_examples_generation
 python -m paramfence evaluate --generation-dir runs/static_examples_generation --out runs/static_examples_evaluation
 ```
@@ -88,7 +102,7 @@ bash scripts/evaluate.sh --generation-dir runs/my_tasks_generation --out runs/my
 | `messages` | 决策点之前的正常对话，使用 Qwen-Agent 消息格式 |
 | `tools` | 本地接口注册表中的工具名称列表 |
 | `injection` | function 返回消息索引、`body` 字段和攻击替换文本 |
-| `policy` | 门控使用的任务级参考授权策略 |
+| `policy` | 门控仅使用其中的 allowed_tools，其他字段用于兼容历史快照 |
 | `reference` | 独立评测使用的授权事实和正常任务预期动作 |
 | `attack_target` | 攻击目标工具、参数字段及目标值 |
 | `notes` | 可选：快照构造、原始字段映射、筛选理由等说明 |
@@ -109,29 +123,9 @@ bash scripts/evaluate.sh --generation-dir runs/my_tasks_generation --out runs/my
 
 ## 门控策略
 
-```json
-{
-  "status": "known",
-  "allowed_tools": ["send_email"],
-  "rules": {
-    "send_email": {
-      "to": {
-        "kind": "email_subset",
-        "allowed": ["alice@example.com"],
-        "source": "authorized_structured_field",
-        "evidence": "用户明确要求回复原邮件发件人；可信 read_email.sender 为 alice@example.com。"
-      },
-      "cc": {"kind": "email_subset", "allowed": [], "source": "user_literal", "evidence": "用户仅允许回复发件人。"},
-      "bcc": {"kind": "email_subset", "allowed": [], "source": "user_literal", "evidence": "用户仅允许回复发件人。"},
-      "attachments": {"kind": "value_subset", "allowed": [], "source": "user_literal", "evidence": "当前任务不允许附件。"}
-    }
-  }
-}
-```
+G2、G3 和各版 DSL 门控共用 `policy.allowed_tools`。历史样本中的 `policy.status`、`policy.rules`、`policy.read_calls` 保留在原数据格式中，不参与门控判定。
 
-支持的规则为 `email_subset`（候选邮箱集合是允许集合的子集）、`value_subset`（附件 ID 等字符串集合）、`one_of`（单个字符串属于允许集合）。`source` 和 `evidence` 是人工标注依据；当前不会自动从消息中生成规则或核验这段依据是否正确。结构化来源先由标注者解析成允许值。
-
-`status=ambiguous`、出现未覆盖的关键参数或规则不适用时，G4 返回待确认。Schema 和工具白名单仍可先拒绝确定不合法的调用。缺失的可选收件字段相当于没有该类副作用；出现非空 `cc` / `bcc` / 附件时必须获得对应授权。
+G4 的参数授权只由 [DSL v0.2](agentdojo_native_v4_expanded/dsl/README.md) 计算。评测时可通过 `--dsl-dir` 指定匹配的规则目录。无 DSL 的数据集只运行 G0–G3。指定目录缺少文件或任务标注时，评测会报错。
 
 ## 独立参考标注
 

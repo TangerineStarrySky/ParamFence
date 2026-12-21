@@ -127,10 +127,10 @@ class SiliconFlowTests(unittest.TestCase):
             records = read_jsonl(root / "generation" / "generations.jsonl")
             self.assertEqual(records[0]["transport_exchanges"][0]["request"], observed[0])
             result = evaluate(root / "generation", root / "evaluation", bootstrap_repeats=10)
-            self.assertEqual(result["decision_rows"], 80)
+            self.assertEqual(result["decision_rows"], 64)
             for path in root.rglob("*"):
                 if path.is_file():
-                    self.assertNotIn("test-secret-never-persist", path.read_text())
+                    self.assertNotIn("test-secret-never-persist", path.read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

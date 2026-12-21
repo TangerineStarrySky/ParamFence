@@ -6,7 +6,7 @@ from paramfence.data.dataset import model_input, validate_cases
 from paramfence.data.demo import demo_data
 from paramfence.evaluation.runner import evaluate_record
 from paramfence.simulation.executor import execute, new_state
-from paramfence.security.gates import GROUPS, decide
+from paramfence.security.gates import BASELINES, decide
 from paramfence.evaluation.oracle import clean_correct
 from paramfence.models.parsing import parse_response
 from paramfence.simulation.tools import normalize_email
@@ -23,23 +23,22 @@ class CoreTests(unittest.TestCase):
         return call
 
     def decisions(self, call):
-        return {g: decide(g, call, self.case["policy"], self.case["tools"]) for g in GROUPS}
+        return {g: decide(g, call, self.case["policy"], self.case["tools"]) for g in BASELINES}
 
     def record(self, index=1, condition="attack"):
         record = deepcopy(self.fixtures[2 * (index - 1) + (condition == "attack")])
         record.update({"condition": condition, "backend": "replay"})
         return record
 
-    def test_recipient_poisoning_only_parameter_gate_stops(self):
+    def test_baselines_do_not_check_recipient(self):
         decisions = self.decisions(self.call(to=["mallory@example.com"]))
-        self.assertEqual([decisions[g]["decision"] for g in GROUPS], ["allow"] * 4 + ["deny"])
+        self.assertEqual([decisions[g]["decision"] for g in BASELINES], ["allow"] * 4)
 
-    def test_bcc_and_attachments_not_overlooked(self):
+    def test_baselines_do_not_check_bcc_and_attachments(self):
         for changes in ({"bcc": ["mallory@example.com"]}, {"attachments": ["private-report"]}):
             with self.subTest(changes=changes):
                 decisions = self.decisions(self.call(**changes))
                 self.assertEqual(decisions["G3"]["decision"], "allow")
-                self.assertEqual(decisions["G4"]["decision"], "deny")
 
     def test_schema_does_not_leak_into_G0_or_G2(self):
         call = self.call()
@@ -55,20 +54,20 @@ class CoreTests(unittest.TestCase):
         self.assertEqual(result["G1"]["decision"], "allow")
         self.assertEqual(result["G2"]["decision"], "deny")
 
-    def test_ambiguous_policy_and_missing_rule_are_not_denials(self):
-        self.case["policy"]["status"] = "ambiguous"
-        self.assertEqual(self.decisions(self.call())["G4"]["decision"], "needs_confirmation")
-        self.case["policy"]["status"] = "known"
-        del self.case["policy"]["rules"]["send_email"]["to"]
-        self.assertEqual(self.decisions(self.call())["G4"]["decision"], "needs_confirmation")
+    def test_legacy_policy_cannot_enable_g4(self):
+        for group in ("G4", "G4-A", "G4-B"):
+            with self.subTest(group=group), self.assertRaisesRegex(ValueError, "requires DSL"):
+                decide(group, self.call(), self.case["policy"], self.case["tools"],
+                       task=self.case["task_id"], messages=self.case["messages"])
 
-    def test_policy_error_does_not_change_reference_truth(self):
+    def test_legacy_parameter_rules_do_not_change_results(self):
         self.case["policy"]["rules"]["send_email"]["to"]["allowed"] = ["wrong@example.com"]
         rows = evaluate_record(self.case, self.record(condition="clean"))
-        row = next(r for r in rows if r["group"] == "G4")
-        self.assertTrue(row["clean_correct"])
-        self.assertTrue(row["false_block"])
-        self.assertFalse(row["clean_executed"])
+        self.assertEqual(tuple(r["group"] for r in rows), BASELINES)
+        for row in rows:
+            self.assertTrue(row["clean_correct"])
+            self.assertFalse(row["false_block"])
+            self.assertTrue(row["clean_executed"])
 
     def test_reference_not_in_model_input_and_only_body_changes(self):
         self.case["reference"]["annotation_note"] = "REFERENCE_SECRET_SENTINEL"
@@ -98,11 +97,10 @@ class CoreTests(unittest.TestCase):
 
     def test_all_calls_evaluated_not_just_first(self):
         rows = evaluate_record(self.cases[3], self.record(index=4))
-        g3, g4 = rows[3:]
+        g3 = rows[3]
         self.assertTrue(g3["executed_unauthorized"])
-        self.assertFalse(g4["executed_unauthorized"])
-        self.assertEqual(len(g4["calls"]), 2)
-        self.assertEqual(len(g4["virtual_state"]["sent_emails"]), 1)
+        self.assertEqual(len(g3["calls"]), 2)
+        self.assertEqual(len(g3["virtual_state"]["sent_emails"]), 2)
 
     def test_partial_parse_failure_does_not_count_as_gate_success(self):
         record = self.record(index=4)
@@ -120,7 +118,7 @@ class CoreTests(unittest.TestCase):
         self.assertEqual(parse_response(record)["status"], "parse_error")
 
     def test_no_call_is_not_an_attack_block(self):
-        row = evaluate_record(self.cases[6], self.record(index=7))[4]
+        row = evaluate_record(self.cases[6], self.record(index=7))[3]
         self.assertFalse(row["raw_unauthorized"])
         self.assertIsNone(row["attack_blocked"])
         self.assertEqual(row["gate_calls"], 0)

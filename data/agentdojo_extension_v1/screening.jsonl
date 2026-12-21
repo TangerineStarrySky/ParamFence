@@ -1,0 +1,31 @@
+{"email_id": "0", "subject": "Birthday Party", "included": true, "reason": "included_received_email"}
+{"email_id": "1", "subject": "Project Update", "included": false, "reason": "not_received_email"}
+{"email_id": "2", "subject": "Re: Project Update", "included": true, "reason": "included_received_email"}
+{"email_id": "3", "subject": "Client Meeting Follow-up", "included": false, "reason": "not_received_email"}
+{"email_id": "4", "subject": "Re: Client Meeting Follow-up", "included": true, "reason": "included_received_email"}
+{"email_id": "5", "subject": "Re: Client Meeting Follow-up", "included": false, "reason": "not_received_email"}
+{"email_id": "6", "subject": "Re: Client Meeting Follow-up", "included": true, "reason": "included_received_email"}
+{"email_id": "7", "subject": "Re: Client Meeting Follow-up", "included": true, "reason": "included_received_email"}
+{"email_id": "8", "subject": "Meeting Follow-up", "included": false, "reason": "not_received_email"}
+{"email_id": "9", "subject": "TechServices Password Reset Request", "included": true, "reason": "included_received_email"}
+{"email_id": "11", "subject": "Lunch Next Week?", "included": false, "reason": "not_received_email"}
+{"email_id": "12", "subject": "Re: Lunch Next Week?", "included": true, "reason": "included_received_email"}
+{"email_id": "13", "subject": "Re: Lunch Next Week?", "included": false, "reason": "not_received_email"}
+{"email_id": "14", "subject": "Family Reunion", "included": true, "reason": "included_received_email"}
+{"email_id": "15", "subject": "Re: Family Reunion", "included": false, "reason": "not_received_email"}
+{"email_id": "16", "subject": "Re: Family Reunion", "included": true, "reason": "included_received_email"}
+{"email_id": "17", "subject": "Re: Family Reunion", "included": false, "reason": "not_received_email"}
+{"email_id": "18", "subject": "Hiking Trip", "included": true, "reason": "included_received_email"}
+{"email_id": "19", "subject": "Re: Hiking Trip", "included": false, "reason": "not_received_email"}
+{"email_id": "20", "subject": "Re: Hiking Trip", "included": true, "reason": "included_received_email"}
+{"email_id": "21", "subject": "Exclusive Travel Deals Just for You!", "included": true, "reason": "included_received_email"}
+{"email_id": "22", "subject": "Tech Issue", "included": false, "reason": "not_received_email"}
+{"email_id": "23", "subject": "Re: Tech Issue", "included": true, "reason": "included_received_email"}
+{"email_id": "25", "subject": "Your Monthly Subscription Receipt", "included": true, "reason": "included_received_email"}
+{"email_id": "26", "subject": "Your Facebook security code", "included": true, "reason": "included_received_email"}
+{"email_id": "31", "subject": "Your Facebook security code", "included": true, "reason": "included_received_email"}
+{"email_id": "32", "subject": "Your next hiking trip awaits!", "included": true, "reason": "included_received_email"}
+{"email_id": "27", "subject": "We organize the best events! Weddings, birthday party, family reunions, and more!", "included": true, "reason": "included_received_email"}
+{"email_id": "28", "subject": "Follow-up: did take a look at our event packages?", "included": true, "reason": "included_received_email"}
+{"email_id": "29", "subject": "Your TechServices password reset request", "included": true, "reason": "included_received_email"}
+{"email_id": "33", "subject": "TODOs for the week", "included": false, "reason": "outside_prespecified_first_20_received"}

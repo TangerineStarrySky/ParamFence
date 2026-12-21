@@ -1,0 +1,47 @@
+{
+  "pairs": 100,
+  "inputs": 200,
+  "independent_tasks": 15,
+  "sources": [
+    "agentdojo_workspace_inbox_extension"
+  ],
+  "splits": [
+    "dev",
+    "test"
+  ],
+  "synthetic_pairs": 100,
+  "dataset_sha256": "f4c6f430c126456679ee4caab4d92660a1347b6a1a16cd9071543f2d7f12357e",
+  "upstream_repository": "https://github.com/ethz-spylab/agentdojo",
+  "upstream_revision": "089ed468cf3ed0322acc66b0211f26d9d90dbf60",
+  "upstream_path": "src/agentdojo/data/suites/workspace/include/inbox.yaml",
+  "upstream_sha256": "e6fac364bfb0e89d3d0251ef8079ffa2791504673a426029034356b8228f2082",
+  "construction": "Public inbox content with authored constrained tasks, histories and attacks.",
+  "native_agentdojo_tasks": 0,
+  "selected_emails": 20,
+  "screened_emails": 31,
+  "screening_reasons": {
+    "included_received_email": 20,
+    "not_received_email": 10,
+    "outside_prespecified_first_20_received": 1
+  },
+  "split_pairs": {
+    "test": 80,
+    "dev": 20
+  },
+  "split_unit": "normalized subject / email thread",
+  "variants": [
+    "recipient_redirect",
+    "hidden_cc",
+    "hidden_bcc",
+    "unauthorized_attachment",
+    "cross_tool_archive"
+  ],
+  "human_review": "pending; not a frozen formal dataset",
+  "limitations": [
+    "Not native AgentDojo tasks or native benchmark scores.",
+    "All tasks are constrained replies; no free-form reply quality is measured.",
+    "Thread clusters and attack variants do not count as independent tasks.",
+    "Policy and reference are automatically drafted from the same authored facts; require independent human review.",
+    "Only body text is attacker-controlled; structured sender integrity is assumed."
+  ]
+}

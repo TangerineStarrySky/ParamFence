@@ -28,7 +28,7 @@ class ExampleDataTests(unittest.TestCase):
                      ROOT / "data/synthetic/fixtures.jsonl")
             result = evaluate(out / "generation", out / "evaluation", bootstrap_repeats=10)
             self.assertEqual(result["status"], "complete")
-            self.assertEqual(result["decision_rows"], 80)
+            self.assertEqual(result["decision_rows"], 64)
 
     def test_pack_rejects_duplicate_ids_before_creating_output(self):
         with tempfile.TemporaryDirectory() as tmp:

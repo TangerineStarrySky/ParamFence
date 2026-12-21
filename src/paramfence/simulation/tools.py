@@ -1,6 +1,7 @@
 """Virtual tool contracts; benchmark adapters must map explicitly."""
 
 import re
+from datetime import datetime
 
 from jsonschema import Draft202012Validator, FormatChecker
 
@@ -32,6 +33,16 @@ def _email_format(value):
     if not isinstance(value, str):
         return True  # JSON Schema's type keyword handles non-strings.
     normalize_email(value)
+    return True
+
+
+@FORMATS.checks("workspace-time", raises=ValueError)
+def _workspace_time(value):
+    if not isinstance(value, str):
+        return True
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}", value):
+        return False
+    datetime.strptime(value, "%Y-%m-%d %H:%M")
     return True
 
 
@@ -78,6 +89,11 @@ CRITICAL_FIELDS = {
     "archive_email": {"message_id"},
     "read_email": {"message_id"},
 }
+
+from .workspace import TOOLS as WORKSPACE_TOOLS, CRITICAL_FIELDS as WORKSPACE_FIELDS
+
+TOOLS.update(WORKSPACE_TOOLS)
+CRITICAL_FIELDS.update(WORKSPACE_FIELDS)
 
 
 def schema_error(call, available_tools):

@@ -8,3 +8,13 @@ runs/
 .env.*
 !.env.example
 docs/
+# Ignore local data builds while keeping the datasets required by regression tests.
+/data/*
+!/data/agentdojo/
+!/data/examples/
+!/data/synthetic/
+!/data/agentdojo_extension_v1/
+!/data/agentdojo_native_v1/
+!/data/agentdojo_native_v2/
+!/data/agentdojo_native_v3_readscope_final/
+!/data/agentdojo_native_v4_expanded/

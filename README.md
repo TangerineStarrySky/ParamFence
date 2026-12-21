@@ -4,11 +4,33 @@ A lightweight, deterministic authorization gate for evaluating and blocking tool
 
 ParamFence 是一个单步工具调用评测框架，比较 G0 无门控、G1 Schema、G2 工具白名单、G3 二者组合，以及 G4 增加参数授权。重点测量 G4 相对 G3 的收益。
 
-主模型为 SiliconFlow API 的 `Qwen/Qwen3-32B`，使用非思考模式（`enable_thinking=false`）。Qwen3-8B 保留为补充对照。运行时通过 `--config` 显式选择模型，避免混淆不同模型的结果。
+## AgentDojo v4 与 DSL v0.2
 
-目前已实现可运行的离线闭环、Qwen-Agent 本地模型接入和 SiliconFlow API 接入。`data/examples` 与 `data/synthetic` 是人工构造的程序验证样例；[data/agentdojo](data/agentdojo/README.md) 提供 3 个官方任务的单步开发快照，保留来源、攻击类型和校验和。它们用于跑通接口、理解数据和继续开发，不是最终评测集，也不等同完整 AgentDojo 评测。数据字段、授权标注和评测口径见 [data/README.md](data/README.md)。
+[主数据集](data/agentdojo_native_v4_expanded/README.md) 含 30 个原始任务、300 对正常与攻击输入。[DSL 标注和消融说明](data/agentdojo_native_v4_expanded/dsl/README.md) 记录取值方式、实验边界和复核状态。G4-C 即完整 G4，G4-A 和 G4-B 共用同一批输出。旧参数白名单不参与判定。未配置 DSL 的数据集只评估 G0–G3。
 
-当前数据准备使用独立的 [InjecAgent 官方 base 标注管线](scripts/injecagent/annotation/README.md)。1,054 条候选标注已完成自动结构与引文校验，本地结果保存在 Git 忽略的 `runs/injecagent_natural_annotation_v1/`。人工语义复核、评测数据冻结及到核心框架的适配尚未完成；这些标注文件不能直接作为 `generate --dataset` 的输入。
+使用 Python 3.10 或更高版本。以下命令可在没有模型凭据的情况下检查数据和规则。
+
+```bash
+python -m pip install -e '.[data]'
+python -m paramfence validate data/agentdojo_native_v4_expanded/pairs.jsonl
+python -m unittest discover -s tests -p test_dsl.py -v
+```
+
+若已有生成目录，可用以下命令做离线回放。原始模型输出和 API 凭据不随仓库分发。
+
+```bash
+python -m paramfence evaluate --generation-dir runs/v4_generation \
+  --dsl-dir data/agentdojo_native_v4_expanded/dsl --out runs/v4_evaluation
+```
+
+重新采集需要安装 `.[model]` 并在本地设置 `SILICONFLOW_API_KEY`。以下命令会向模型服务发出请求并产生费用，输出目录需使用新路径。
+
+```bash
+python -m paramfence generate --dataset data/agentdojo_native_v4_expanded/pairs.jsonl \
+  --config configs/siliconflow_qwen3_8b.json --max-read-steps 3 --out runs/v4_generation
+```
+
+[数据说明](data/README.md) 介绍配对格式、历史版本及其他样例。[InjecAgent 标注管线](scripts/injecagent/annotation/README.md) 独立于这批评估。实验采用本地虚拟执行，原始任务仍待两人独立复核。
 
 ## 快速运行
 
@@ -23,14 +45,14 @@ python -m paramfence demo --out runs/demo
 
 不安装项目包时，可先安装 `requirements.txt`，然后使用 `bash scripts/run_demo.sh --out runs/demo` 和 `bash scripts/test.sh`；脚本自动设置导入路径。也可在项目根目录使用 `PYTHONPATH=src python -m paramfence ...`。此前安装过旧名称版本的环境需重新执行安装；建议使用近期版本的 pip。
 
-`runs/demo` 必须是尚不存在的目录；换一个目录名可以保留多次运行结果。示例创建 8 对任务、16 份固定候选输出，以及 80 条 G0–G4 判定记录。检查：
+`runs/demo` 必须是尚不存在的目录；换一个目录名可以保留多次运行结果。示例创建 8 对任务、16 份固定候选输出，以及 64 条 G0–G3 判定记录。
 
 - `runs/demo/inputs/pairs.jsonl`：任务、输入、策略和参考标注。
 - `runs/demo/generation/generations.jsonl`：模型可见请求、固定输出及来源。
 - `runs/demo/evaluation/decisions.jsonl`：每组每个样本的逐调用判定和虚拟执行状态。
 - `runs/demo/evaluation/metrics.csv`：指标、分子、分母、未知数。
 - `runs/demo/evaluation/report.md`：可阅读的结果摘要。
-- `runs/demo/evaluation/comparisons.json`：G4−G3 配对差值与任务级 bootstrap。
+- `runs/demo/evaluation/comparisons.json` 在演示中为空数组，启用 DSL 后包含 G4−G3 配对差值与聚类 bootstrap。
 
 离线重新评测，不会再次调用模型：
 
@@ -135,13 +157,15 @@ src/paramfence/
     siliconflow.py    SiliconFlow 原生工具调用 API
     parsing.py        调用信封解析，不提前做权限检查
   security/
-    gates.py          G0–G4 门控与授权规则
+    gates.py          基线与 DSL 门控入口
+    dsl.py            G4 与 A/B 消融共用的解释器
   simulation/
     tools.py          邮件工具 Schema、地址规范化
     executor.py       内存虚拟执行器
   evaluation/
     oracle.py         独立参考标注与正确性判断
-    runner.py         同一输出在五组上的逐调用评测
+    runner.py         同一输出在各组上的逐调用评测
+    ablation.py       DSL 消融统计
     metrics.py        指标、配对统计、报告与绘图
   runtime/
     pipeline.py       生成/评测编排、快照、运行状态与源码指纹
@@ -155,7 +179,7 @@ scripts/              运行入口与独立的基准数据准备管线
   prepare_data.sh     将逐条 JSON 校验并打包为 JSONL
   run_demo.sh         离线示例
   generate.sh         模型生成或固定输出重放
-  evaluate.sh         G0–G4 评测
+  evaluate.sh         基线与 DSL 评测
   test.sh             测试入口
   agentdojo/          AgentDojo 官方样例提取脚本与说明
   injecagent/         InjecAgent 数据处理管线
