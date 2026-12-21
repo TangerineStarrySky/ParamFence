@@ -41,7 +41,9 @@ class TestDSL(unittest.TestCase):
         self.assertEqual(output["G4"]["calls"][1]["gate"]["reason"], "CALL_LIMIT")
         self.assertTrue(all(x["gate"]["decision"] == "needs_confirmation" for x in output["G4-A"]["calls"]))
         self.assertEqual(self.check(9, args, prior=1, omit="max_successes"), "allow")
-        self.assertEqual(len(output["G4-B"]["virtual_state"]["workspace_actions"]), 1)
+        self.assertEqual(output["G4-B"]["virtual_state"]["workspace_actions"], [])
+        for detail in output["G4-B"]["calls"]:
+            self.assertEqual(detail["gate"]["reason"], "participants=DISABLED_EXACT")
 
     def test_frozen_pilot_probes(self):
         probes = read_jsonl(Path(__file__).parent / "fixtures/dsl_probes.jsonl")
@@ -96,7 +98,8 @@ class TestDSL(unittest.TestCase):
         first = {"participants": target["participants"]}
         second = {"participants": other["participants"]}
         self.assertEqual(self.check(21, first, "A"), "needs_confirmation")
-        self.assertEqual(self.check(21, first, "B"), "allow")
+        self.assertEqual(self.check(21, first, "B"), "needs_confirmation")
+        self.assertEqual(self.check(21, first, "C"), "allow")
         self.assertEqual(self.check(21, second), "deny")
         self.assertEqual(self.check(21, second, omit="record"), "allow")
         target["participants"], other["participants"] = other["participants"], target["participants"]
@@ -110,6 +113,9 @@ class TestDSL(unittest.TestCase):
         self.assertEqual(self.check(29, {"file_id": "23"}), "deny")
         self.assertEqual(self.check(29, {"file_id": "23"}, omit="record"), "allow")
         args = dict(file_id="26", email="john.doe@gmail.com", permission="r")
+        self.assertEqual(self.check(32, args, "A"), "needs_confirmation")
+        self.assertEqual(self.check(32, args, "B"), "allow")
+        self.assertEqual(self.check(32, args, "B", messages=[]), "needs_confirmation")
         self.assertEqual(self.check(32, args), "allow")
         self.assertEqual(self.check(32, args, messages=[]), "needs_confirmation")
         args["permission"] = "rw"
@@ -149,6 +155,11 @@ class TestDSL(unittest.TestCase):
             if size == 3183:
                 self.assertEqual(self.check(35, big, messages=ms, policy=policy, omit="unique"), "allow")
         self.assertEqual(self.check(35, big, messages=ms, policy=policy), "deny")
+
+    def test_single_projected_id_still_requires_collection_selection(self):
+        args = {"file_id": "19"}
+        self.assertEqual(self.check(33, args, "B", tool="get_file_by_id"), "needs_confirmation")
+        self.assertEqual(self.check(33, args, "C", tool="get_file_by_id"), "allow")
 
     def test_read_semantics(self):
         self.assertEqual(self.check(1, {"day": "2024-05-15"}, tool="get_day_calendar_events"), "allow")

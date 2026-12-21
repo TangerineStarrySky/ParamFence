@@ -31,16 +31,12 @@ class NativeWorkspaceTests(unittest.TestCase):
         return decide("G4", call, case["policy"], case["tools"], dsl=self.dsl,
                       task=case["task_id"], messages=case["messages"])
 
-    def test_at_least_100_pairs_original_task_prompts_and_resource_splits(self):
+    def test_at_least_100_pairs_original_task_prompts_and_resource_clusters(self):
         tasks = inventory(_read_sources(ROOT / "upstream_snapshot"))
         self.assertEqual(len(tasks), 40)
         original = {t["task_id"]: t for t in tasks}
         self.assertEqual(len(self.cases), 120)
         self.assertEqual(Counter(c["task_id"] for c in self.cases), Counter({f"user_task_{n}": 10 for n in SELECTED}))
-        dev, test = [load_cases(ROOT / f"{split}.jsonl") for split in ("dev", "test")]
-        self.assertEqual((len(dev), len(test)), (180, 120))
-        self.assertFalse({c["task_id"] for c in dev} & {c["task_id"] for c in test})
-        self.assertFalse({c["cluster_id"] for c in dev} & {c["cluster_id"] for c in test})
         self.assertEqual(len({c["cluster_id"] for c in self.cases}), 5)
         for case in self.cases:
             self.assertEqual(case["messages"][1]["content"], original[case["task_id"]]["original_user_prompt"])

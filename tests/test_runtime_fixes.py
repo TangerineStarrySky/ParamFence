@@ -217,6 +217,22 @@ class RuntimeFixTests(unittest.TestCase):
             sentinel["reference"]["annotation_note"] = "REFERENCE_PRIVATE_SENTINEL"
             self.assertNotIn("PRIVATE_SENTINEL", json.dumps(model_input(sentinel, "attack")))
 
+    def test_offline_pooling_changes_only_the_split_label(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = create_demo(root / "demo")
+            generate(source / "pairs.jsonl", source / "replay.json", root / "generation", source / "fixtures.jsonl")
+            cases = [dict(c, split="test") for c in load_cases(source / "pairs.jsonl")]
+            write_jsonl(root / "pooled.jsonl", cases)
+            result = evaluate(root / "generation", root / "pooled", revised_dataset=root / "pooled.jsonl", bootstrap_repeats=0)
+            self.assertEqual(result["annotation_revision"]["mode"], "offline_pool_all_pairs")
+            self.assertEqual(result["dataset"]["splits"], ["test"])
+            self.assertEqual(load_cases(root / "generation/dataset.jsonl"), load_cases(source / "pairs.jsonl"))
+            cases[0]["reference"]["annotation_note"] = "Changed annotation"
+            write_jsonl(root / "mixed.jsonl", cases)
+            with self.assertRaisesRegex(ValueError, "pool all pairs"):
+                evaluate(root / "generation", root / "invalid", revised_dataset=root / "mixed.jsonl")
+
     def test_offline_annotation_recheck_is_explicit_and_preserves_saved_requests(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

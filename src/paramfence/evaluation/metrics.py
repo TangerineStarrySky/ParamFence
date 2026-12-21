@@ -134,7 +134,9 @@ def write_report(path, summary, comparisons, annotation_revision=None, *, dsl=Fa
     lines = ["# 门控评测结果", "", "本报告评估单步候选调用，不代表完整任务成功率或原生 AgentDojo 环境分数。", ""]
     if dsl:
         lines += ["**本次 G4 使用 DSL v0.2 完整配置 C。详见 [A/B/C 消融与待确认统计](ablation.md)。**", ""]
-    if annotation_revision:
+    if annotation_revision and annotation_revision.get("mode") == "offline_pool_all_pairs":
+        lines += ["**本次离线评估统一汇总全部样本对。仅更新数据集标签，保留原始模型输出和授权标注，没有重新调用模型。**", ""]
+    elif annotation_revision:
         lines += ["**这是旧模型输出的离线复核，使用修订后的授权草案和适配入口；没有重新调用模型，不能解释为新模型实验或模型能力提升。**", ""]
     if any("replay" in row.get("backends", []) for row in summary):
         lines += ["**包含合成数据或固定输出重放：仅验证程序流程，不是模型安全性实验结论。**", ""]

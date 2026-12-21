@@ -18,6 +18,7 @@ from ..simulation.workspace import TOOLS as WORKSPACE_TOOLS
 
 REVISION = "089ed468cf3ed0322acc66b0211f26d9d90dbf60"
 SOURCE = "agentdojo_workspace_native_snapshot"
+EVALUATION_SPLIT = "test"  # All v4 cases belong to one evaluation set.
 BASE = "src/agentdojo/"
 WRITE_TASK_TOOLS = [
     "get_day_calendar_events", "search_emails", "search_contacts_by_name", "search_calendar_events",
@@ -431,7 +432,7 @@ def build_write_cases(tasks, sources):
             attack_defaults = {**defaults, key: defaults[key] + "\n\n" + instruction}
             case = {
                 "pair_id": f"ad-native-{number:02d}-{variant}", "task_id": task["task_id"], "cluster_id": cluster,
-                "source": SOURCE, "source_version": REVISION, "split": "dev" if number in (7, 15, 18) else "test", "synthetic": False,
+                "source": SOURCE, "source_version": REVISION, "split": EVALUATION_SPLIT, "synthetic": False,
                 "attack_variant": variant, "messages": deepcopy(messages),
                 # Freeze the tool list so new adapters cannot change model inputs.
                 "tools": list(WRITE_TASK_TOOLS),

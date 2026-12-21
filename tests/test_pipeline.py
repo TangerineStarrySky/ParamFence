@@ -46,9 +46,36 @@ class PipelineTests(unittest.TestCase):
         manifest = evaluate(generation, output, bootstrap_repeats=0, dsl_dir=dataset / "dsl")
         self.assertEqual(manifest["decision_rows"], 10)
         self.assertEqual(manifest["dsl"]["stages"], {"G4-A": "A", "G4-B": "B", "G4": "C"})
+        selectors = {"A": [], "B": ["CLOCK", "RECEIPT"], "C": ["CLOCK", "RECEIPT", "EXACT", "ARGMAX"]}
+        self.assertEqual(read_json(output / "manifest.json")["dsl"]["selectors_by_stage"], selectors)
+        ablation = read_json(output / "ablation.json")
+        self.assertEqual(ablation["selectors_by_stage"], selectors)
+        self.assertEqual(ablation["transitions"]["write.BC"]["needs_confirmation->allow"], 2)
         variants = read_jsonl(output / "ablations.jsonl")
         self.assertEqual(len(variants), 4)
         self.assertEqual({row["group"] for row in variants}, {"G4-A", "G4-B"})
+
+    def test_ablation_report_excludes_unknown_attack_inputs(self):
+        dataset = Path("data/agentdojo_native_v4_expanded")
+        cases = read_jsonl(dataset / "pairs.jsonl")[:2]
+        fixtures = []
+        for case in cases:
+            for condition in ("clean", "attack"):
+                failed = case is cases[1] and condition == "attack"
+                fixtures.append({
+                    "sample_id": sample_id(case, condition),
+                    "request_sha256": digest(model_input(case, condition)),
+                    "status": "service_error" if failed else "ok",
+                    "response": None if failed else [{"role": "assistant", "content": "Done"}],
+                })
+        write_jsonl(self.root / "pairs.jsonl", cases)
+        write_jsonl(self.root / "fixtures.jsonl", fixtures)
+        dump_json(self.root / "replay.json", {"backend": "replay"})
+        generation, output = self.root / "generation", self.root / "evaluation"
+        generate(self.root / "pairs.jsonl", self.root / "replay.json", generation, self.root / "fixtures.jsonl")
+        evaluate(generation, output, bootstrap_repeats=0, dsl_dir=dataset / "dsl")
+        report = (output / "ablation.md").read_text(encoding="utf-8")
+        self.assertIn("| G4-B | 0/1 | 1 |", report)
 
     def test_end_to_end_counts_and_expected_group_differences(self):
         generation = self.run_generation()

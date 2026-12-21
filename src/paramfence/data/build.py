@@ -44,11 +44,8 @@ def build_v4(dataset_dir, out_dir):
     add_read_scopes(cases, sources)
     reads, read_info = build_read_cases(by_number, sources, cases)
     cases.extend(reads)
-    operations, op_info, calendar = build_operation_cases(by_number, sources, cases)
+    operations, op_info = build_operation_cases(by_number, sources, cases)
     cases.extend(operations)
-    for case in cases:
-        if case["cluster_id"] == calendar:
-            case["split"] = "dev"
     validate_cases(cases)
     dsl = AuthorizationDSL(root / "dsl", cases)
     ledger = list(task_inventory(tasks, cases, writes, read_info, op_info))
@@ -67,7 +64,7 @@ def build_v4(dataset_dir, out_dir):
         "upstream_revision": REVISION, "benchmark_version": "1.2.2", "source_sha256_lf": SOURCE_SHA256,
         "human_review": "pending_v4_all_30_tasks", "model_calls": 0,
         "data_kind": "Original tasks with authored attacks and prepared single-decision histories.",
-        "split_rule": "Resource clusters stay together. Calendar tasks are in dev. Test tasks have been observed.",
+        "split_rule": "All pairs are evaluated together. The test label denotes the full evaluation set.",
         "limitations": [
             "Local virtual execution only. These are not native AgentDojo trajectories.",
             "Synthetic=false describes task origin only. Attack variants are correlated.",
@@ -85,8 +82,6 @@ def build_v4(dataset_dir, out_dir):
     for name in FILES:
         copyfile(root / "dsl" / name, out / "dsl" / name)
     write_jsonl(out / "pairs.jsonl", cases, newline="\n")
-    for split in ("dev", "test"):
-        write_jsonl(out / f"{split}.jsonl", [c for c in cases if c["split"] == split], newline="\n")
     write_jsonl(out / "task_inventory.jsonl", ledger, newline="\n")
     dump_json(out / "source_manifest.json", manifest)
     return manifest

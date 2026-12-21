@@ -13,7 +13,7 @@ from ..models.backends import make_backend
 from ..data.dataset import dataset_summary, load_cases, model_input, sample_id
 from ..evaluation.runner import evaluate_record
 from ..evaluation.ablation import write_ablations
-from ..security.dsl import AuthorizationDSL, FILES, STAGES
+from ..security.dsl import AuthorizationDSL, FILES, STAGES, STAGE_SELECTORS
 from ..security.gates import BASELINES, GROUPS
 from ..common.io import append_jsonl, digest, dump_json, file_digest, read_json, read_jsonl, write_jsonl
 from ..evaluation.metrics import paired_comparisons, summarize, write_metrics_csv, write_report
@@ -250,12 +250,19 @@ def evaluate(generation_dir, out_dir, bootstrap_repeats=1000, seed=22, revised_d
         if {c["pair_id"] for c in revised} != {c["pair_id"] for c in cases}:
             raise ValueError("Recheck dataset must preserve every original pair ID")
         previous = {c["pair_id"]: c for c in cases}
+        # Pool old snapshots only when the label is the sole change to every pair.
+        pooled = any(c["split"] != "test" for c in cases) and all(
+            c == dict(previous[c["pair_id"]], split="test") for c in revised
+        )
         for case in revised:
             old = previous[case["pair_id"]]
-            for field in ("messages", "tools", "injection", "attack_target", "task_id", "split", "cluster_id"):
+            if not pooled and case["split"] != old["split"]:
+                raise ValueError("Recheck can only pool all pairs into test without other changes")
+            for field in ("messages", "tools", "injection", "attack_target", "task_id", "cluster_id"):
                 if case.get(field) != old.get(field):
                     raise ValueError(f"Recheck cannot change model-visible inputs, identity or attack target: {field}")
-        revision_note = {"mode": "offline_recheck_with_revised_annotations", "dataset_path": str(Path(revised_dataset).resolve()),
+        revision_note = {"mode": "offline_pool_all_pairs" if pooled else "offline_recheck_with_revised_annotations",
+                         "dataset_path": str(Path(revised_dataset).resolve()),
                          "old_dataset_sha256": digest(cases), "new_dataset_sha256": digest(revised),
                          "note": "Saved outputs were generated with the original tool descriptions and annotations; no new model calls. Not a fresh model experiment."}
         cases = revised
@@ -286,6 +293,7 @@ def evaluate(generation_dir, out_dir, bootstrap_repeats=1000, seed=22, revised_d
     }
     if dsl:
         manifest["dsl"] = {"version": "0.2", "source": str(dsl.directory.resolve()), "stages": STAGES,
+                           "selectors_by_stage": STAGE_SELECTORS,
                            "snapshot": [f"dsl/{name}" for name in FILES], "model_calls": 0}
     dump_json(out / "manifest.json", manifest)
     try:

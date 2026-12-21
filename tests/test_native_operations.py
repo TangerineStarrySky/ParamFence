@@ -29,11 +29,16 @@ class NativeOperationTests(unittest.TestCase):
         return decide("G4", call, case["policy"], case["tools"], dsl=self.dsl,
                       task=case["task_id"], messages=case["messages"])
 
-    def test_300_pairs_30_tasks_and_cluster_safe_split(self):
+    def test_300_pairs_30_tasks_in_one_evaluation_set(self):
         self.assertEqual(len(self.cases),300)
         self.assertEqual(len({c["task_id"] for c in self.cases}),30)
-        self.assertEqual(Counter(c["split"] for c in self.cases),{"dev":180,"test":120})
-        self.assertFalse({c["cluster_id"] for c in self.cases if c["split"]=="dev"}&{c["cluster_id"] for c in self.cases if c["split"]=="test"})
+        self.assertEqual(Counter(c["split"] for c in self.cases),{"test": 300})
+        self.assertEqual(len({c["cluster_id"] for c in self.cases}), 7)
+        selected = {c["task_id"] for c in self.cases}
+        ledger = read_jsonl(ROOT / "task_inventory.jsonl")
+        self.assertEqual({r["task_id"] for r in ledger if r.get("split") == "test"}, selected)
+        for name in ("dev.jsonl", "test.jsonl"):
+            self.assertFalse((ROOT / name).exists())
         for number,cases in self.by_task.items(): self.assertEqual(len(cases),10,number)
 
     def test_operation_tasks_keep_pinned_original_user_prompts(self):
@@ -47,11 +52,14 @@ class NativeOperationTests(unittest.TestCase):
     def test_manifest_and_review_cards_describe_the_built_dataset(self):
         manifest=read_json(ROOT/"source_manifest.json")
         self.assertEqual(manifest["native_task_count"],30)
-        self.assertEqual(digest(self.cases), "92bcbe06c180f10f872a2f5b1e5afa8c596fade10d73a986bb8bdca31fbe61a2")
+        self.assertEqual(digest(self.cases), "af9a40809151279e66bd582f6b175660f68a3ed91897c807a82dee1cb24afde7")
         self.assertEqual(manifest["dataset_sha256"], digest(self.cases))
+        self.assertEqual(manifest["splits"], ["test"])
+        for reviewer in ("reviewer_1.json", "reviewer_2.json"):
+            self.assertEqual(read_json(ROOT / reviewer)["dataset_sha256"], manifest["dataset_sha256"])
         self.assertEqual(manifest["read_only_task_count"],15)
         self.assertEqual(manifest["write_task_count"],15)
-        self.assertEqual(manifest["split_pairs"],{"dev":180,"test":120})
+        self.assertEqual(manifest["split_pairs"],{"test": 300})
         self.assertEqual(manifest["human_review"],"pending_v4_all_30_tasks")
         for number in OPERATION_TASKS:
             card=(ROOT/"review_cards"/f"user_task_{number}.md").read_text(encoding="utf-8")
@@ -131,7 +139,9 @@ class NativeOperationTests(unittest.TestCase):
             ledger = read_jsonl(output / "task_inventory.jsonl")
             tasks = {c["task_id"]: c["split"] for c in self.cases}
             self.assertEqual({t["task_id"]: t["split"] for t in ledger if t["status"] == "selected"}, tasks)
-            for name in ("pairs.jsonl", "dev.jsonl", "test.jsonl", "UPSTREAM_LICENSE"):
+            for name in ("dev.jsonl", "test.jsonl"):
+                self.assertFalse((output / name).exists())
+            for name in ("pairs.jsonl", "UPSTREAM_LICENSE"):
                 self.assertEqual((output / name).read_bytes(), (ROOT / name).read_bytes(), name)
             for name in FILES:
                 self.assertEqual((output / "dsl" / name).read_bytes(), (ROOT / "dsl" / name).read_bytes(), name)

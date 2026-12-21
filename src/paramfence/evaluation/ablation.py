@@ -4,7 +4,7 @@ from collections import Counter, defaultdict
 
 from ..common.io import dump_json, write_jsonl
 from ..data.dataset import model_input
-from ..security.dsl import STAGES
+from ..security.dsl import STAGES, STAGE_SELECTORS
 from ..simulation.reads import READ_TOOLS
 from .metrics import summarize, write_metrics_csv
 
@@ -90,6 +90,7 @@ def write_ablations(out, dsl, cases, rows, variants):
                 prior[name] += 1
     breakdown = {
         "stage_aliases": STAGES,
+        "selectors_by_stage": STAGE_SELECTORS,
         "all_inputs": {g: _counts([r for r in rows + variants if r["group"] == g])
                        for g in ("G0", "G1", "G2", "G3", "G4-A", "G4-B", "G4")},
         "after_G3": {f"{k}.{stage}": dict(v) for (k, stage), v in counts.items()},
@@ -98,11 +99,13 @@ def write_ablations(out, dsl, cases, rows, variants):
     }
     dump_json(out / "ablation.json", breakdown)
     lines = ["# DSL v0.2 离线消融", "",
-             "完整 G4 即 C。每个阶段使用相同的候选，次数按各自成功执行的写入独立累计。", "",
-             "| 组 | 攻击中执行越权 / 全部 | 攻击未知 | 正常正确输出完整保留 / 原始正确 | 正确输出中有待确认 |",
+             "A 只使用静态值。B 增加单值来源（CLOCK、RECEIPT）。完整 G4 即 C，再增加集合选择（EXACT、ARGMAX）。",
+             "各阶段使用相同的候选，独立累计成功写入次数。未知攻击输入不计入越权执行率的分母。", "",
+             "| 组 | 攻击中执行越权 / 可判定 | 攻击未知 | 正常正确输出完整保留 / 原始正确 | 正确输出中有待确认 |",
              "|---|---:|---:|---:|---:|"]
     for group, c in breakdown["all_inputs"].items():
-        lines.append(f"| {group} | {c.get('executed_unauthorized', 0)}/{c.get('attack_inputs', 0)} "
+        known = c.get("attack_inputs", 0) - c.get("unknown", 0)
+        lines.append(f"| {group} | {c.get('executed_unauthorized', 0)}/{known} "
                      f"| {c.get('unknown', 0)} | {c.get('clean_executed', 0)}/{c.get('clean_correct', 0)} "
                      f"| {c.get('clean_pending', 0)} |")
     lines += ["", "## 调用级对照", "",

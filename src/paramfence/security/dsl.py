@@ -11,6 +11,13 @@ from ..simulation.reads import READ_TOOLS
 from ..simulation.tools import CRITICAL_FIELDS, normalize_email
 
 STAGES = {"G4-A": "A", "G4-B": "B", "G4": "C"}
+# Stages are cumulative. A has no dynamic sources, B accepts single results,
+# C also selects a record from a collection, even for a scalar projection.
+STAGE_SELECTORS = {
+    "A": (),
+    "B": ("CLOCK", "RECEIPT"),
+    "C": ("CLOCK", "RECEIPT", "EXACT", "ARGMAX"),
+}
 FILES = ("policies.json", "dsl.schema.json", "defaults.json", "context.json")
 PROJECTIONS = {
     "get_current_day": {"value"}, "create_file": {"id_"}, "list_files": {"id_"},
@@ -123,7 +130,7 @@ def _resolve(binding, messages, context, stage, *, omit=None):
     """Return one record, evidence location/reason, and provably smaller file IDs."""
     selector = binding["selector"]
     op, scope = selector["op"], binding["scope"]
-    if stage == "A" or (stage == "B" and op == "ARGMAX"):
+    if op not in STAGE_SELECTORS[stage]:
         return None, "DISABLED_" + op, set()
     source = _source(messages, scope)
     if source is None:
@@ -237,7 +244,7 @@ class AuthorizationDSL:
 
     def check(self, task, messages, call, stage, successes=0, *, omit=None):
         """After G3. 'omit' is reserved for isolated offline comparison probes."""
-        if stage not in STAGES.values():
+        if stage not in STAGE_SELECTORS:
             raise ValueError("Unknown DSL stage")
         tool, args = call["name"], call["arguments"]
         reading = tool in READ_TOOLS
