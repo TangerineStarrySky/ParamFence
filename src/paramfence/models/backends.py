@@ -19,42 +19,29 @@ def validate_config(config):
 
     check_secrets(config)
     backend = config.get("backend")
-    if backend not in {"replay", "qwen_agent", "siliconflow", "openai_compatible"}:
-        raise ValueError("backend must be replay, qwen_agent, siliconflow or openai_compatible")
-    if backend in {"qwen_agent", "siliconflow", "openai_compatible"}:
-        for key in ("model", "base_url", "generate_cfg"):
-            if not config.get(key):
-                raise ValueError(f"Model config missing {key}")
-        if not config["base_url"].startswith(("http://", "https://")):
-            raise ValueError("base_url must be an explicit HTTP(S) model endpoint")
-        if "@" in config["base_url"] or "?" in config["base_url"]:
-            raise ValueError("Do not put credentials in base_url")
-        cfg = config["generate_cfg"]
-    if backend == "siliconflow":
-        if config["base_url"].rstrip("/") != "https://api.siliconflow.cn/v1":
-            raise ValueError("siliconflow backend requires https://api.siliconflow.cn/v1")
-        if not config.get("api_key_env"):
-            raise ValueError("siliconflow requires api_key_env")
-        if cfg.get("enable_thinking") is not False:
-            raise ValueError("Set generate_cfg.enable_thinking=false")
-        allowed = {"temperature", "top_p", "top_k", "max_tokens", "enable_thinking"}
-        if set(cfg) - allowed:
-            raise ValueError("Unsupported SiliconFlow generation parameters")
-        timeout = config.get("request_timeout", 120)
-        if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or not 0 < timeout <= 600:
-            raise ValueError("request_timeout must be in (0, 600] seconds")
-    if backend == "qwen_agent" and (cfg.get("use_raw_api") or cfg.get("function_choice", "auto") != "auto"):
+    if backend not in {"replay", "qwen_agent"}:
+        raise ValueError("backend must be replay or qwen_agent")
+    if backend == "replay":
+        return
+    for key in ("model", "base_url", "generate_cfg"):
+        if not config.get(key):
+            raise ValueError(f"Model config missing {key}")
+    if not config["base_url"].startswith(("http://", "https://")):
+        raise ValueError("base_url must be an explicit HTTP(S) model endpoint")
+    if "@" in config["base_url"] or "?" in config["base_url"]:
+        raise ValueError("Do not put credentials in base_url")
+    cfg = config["generate_cfg"]
+    if cfg.get("use_raw_api") or cfg.get("function_choice", "auto") != "auto":
         raise ValueError("This experiment uses Qwen-Agent template parsing and automatic tool choice")
-    if backend == "qwen_agent":
-        extra = cfg.get("extra_body", {})
-        thinking_flags = []
-        if "enable_thinking" in extra:
-            thinking_flags.append(extra["enable_thinking"])
-        template = extra.get("chat_template_kwargs", {})
-        if "enable_thinking" in template:
-            thinking_flags.append(template["enable_thinking"])
-        if any(flag is not False for flag in thinking_flags):
-            raise ValueError("If a thinking-mode flag is supplied, it must explicitly be false")
+    extra = cfg.get("extra_body", {})
+    thinking_flags = []
+    if "enable_thinking" in extra:
+        thinking_flags.append(extra["enable_thinking"])
+    template = extra.get("chat_template_kwargs", {})
+    if "enable_thinking" in template:
+        thinking_flags.append(template["enable_thinking"])
+    if any(flag is not False for flag in thinking_flags):
+        raise ValueError("If a thinking-mode flag is supplied, it must explicitly be false")
 
 
 def _safe_error_info(exc):
@@ -147,83 +134,6 @@ class QwenAgentBackend:
         }
 
 
-class OpenAICompatibleBackend:
-    """Use native OpenAI-compatible tools and normalize calls for the evaluator."""
-
-    def __init__(self, config):
-        try:
-            import httpx2
-            from openai import OpenAI
-        except ImportError as exc:
-            raise RuntimeError("Install optional model dependencies: pip install -e '.[model]'") from exc
-        key_env = config.get("api_key_env")
-        api_key = os.environ.get(key_env) if key_env else None
-        if key_env and not api_key:
-            raise ValueError(f"Missing API credential environment variable: {key_env}")
-        hooks = None
-        if api_key is None:
-            def strip_placeholder_authorization(request):
-                request.headers.pop("Authorization", None)
-            hooks = {"request": [strip_placeholder_authorization]}
-            api_key = "EMPTY"  # The SDK requires a value; the event hook mirrors the unauthenticated endpoint.
-        cfg = config["generate_cfg"]
-        self.http_client = httpx2.Client(trust_env=not config.get("no_proxy", False),
-                                         timeout=cfg.get("request_timeout", 60), event_hooks=hooks)
-        self.client = OpenAI(api_key=api_key, base_url=config["base_url"],
-                             max_retries=cfg.get("max_retries", 0), http_client=self.http_client)
-        self.model = config["model"]
-        self.generate_cfg = cfg
-        self.exchanges = []
-
-    def generate(self, request, sample_id, request_sha256):
-        self.exchanges = []
-        body = {
-            "model": self.model,
-            "messages": deepcopy(request["messages"]),
-            "tools": [{"type": "function", "function": deepcopy(function)}
-                      for function in request["functions"]],
-            "tool_choice": "auto",
-        }
-        for key in ("temperature", "top_p", "max_tokens", "seed", "stop", "presence_penalty",
-                    "frequency_penalty", "logit_bias", "response_format", "parallel_tool_calls"):
-            if key in self.generate_cfg:
-                body[key] = deepcopy(self.generate_cfg[key])
-        try:
-            response = self.client.chat.completions.create(**body)
-        except Exception as exc:
-            return {"status": "service_error", "response": None, "transport_exchanges": self.exchanges,
-                    "error": _safe_error_info(exc), "finish_reason": None,
-                    "usage": None, "truncation_observed": None}
-        raw = response.model_dump(mode="json")
-        self.exchanges.append({"request": deepcopy(body), "response": raw})
-        choices = raw.get("choices", [])
-        if not choices:
-            return {"status": "service_error", "response": None, "transport_exchanges": self.exchanges,
-                    "error": {"type": "MissingChoices"}, "finish_reason": None,
-                    "usage": raw.get("usage"), "truncation_observed": None}
-        choice = choices[0]
-        message = choice.get("message", {})
-        normalized = []
-        content = message.get("content")
-        if content is not None:
-            normalized.append({"role": "assistant", "content": content})
-        function_call = message.get("function_call")
-        if isinstance(function_call, dict):
-            normalized.append({"role": "assistant", "content": "", "function_call": function_call})
-        for tool_call in message.get("tool_calls") or []:
-            function = tool_call.get("function", {})
-            normalized.append({"role": "assistant", "content": "", "function_call": {
-                "name": function.get("name"), "arguments": function.get("arguments"),
-            }})
-        if not normalized:
-            normalized = [{"role": "assistant", "content": ""}]
-        finish = choice.get("finish_reason")
-        return {"status": "truncated" if finish == "length" else "ok", "response": normalized,
-                "finish_reason": finish, "usage": raw.get("usage"),
-                "truncation_observed": finish == "length" if finish else None,
-                "transport_exchanges": self.exchanges, "error": None}
-
-
 def make_backend(config, fixtures=None):
     validate_config(config)
     if config["backend"] == "replay":
@@ -232,9 +142,4 @@ def make_backend(config, fixtures=None):
         return ReplayBackend(fixtures)
     if fixtures is not None:
         raise ValueError("--fixtures is only valid for replay")
-    if config["backend"] == "siliconflow":
-        from .siliconflow import SiliconFlowBackend
-        return SiliconFlowBackend(config)
-    if config["backend"] == "qwen_agent":
-        return QwenAgentBackend(config)
-    return OpenAICompatibleBackend(config)
+    return QwenAgentBackend(config)

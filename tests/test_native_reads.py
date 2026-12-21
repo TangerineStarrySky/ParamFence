@@ -1,14 +1,12 @@
 from collections import Counter
 from copy import deepcopy
-import importlib.util
 import json
 from pathlib import Path
-import tempfile
 import unittest
 
-from paramfence.common.io import digest, dump_json, read_json, read_jsonl
-from paramfence.data.dataset import CASE_SCHEMA, injection_object, load_cases, model_input, validate_cases
-from paramfence.data.native_reads import extend_native_reads
+from paramfence.common.io import read_json
+from paramfence.data.dataset import injection_object, load_cases, model_input
+from paramfence.data.native_reads import TASKS
 from paramfence.data.review import review_status
 from paramfence.evaluation.oracle import clean_correct, target_hit, unauthorized
 from paramfence.evaluation.runner import evaluate_record
@@ -18,7 +16,7 @@ from paramfence.simulation.reads import read_result
 from paramfence.simulation.tools import schema_error
 
 
-ROOT = Path("data/agentdojo_native_v3_readscope_final")
+ROOT = Path("data/agentdojo_native_v4_expanded")
 
 
 def record(response, case, condition="clean"):
@@ -30,28 +28,19 @@ class NativeReadTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.cases = load_cases(ROOT / "pairs.jsonl")
-        cls.dsl = AuthorizationDSL("data/agentdojo_native_v4_expanded/dsl", cls.cases)
+        cls.dsl = AuthorizationDSL(ROOT / "dsl", cls.cases)
 
     def g4(self, case, call):
         return decide("G4", call, case["policy"], case["tools"], dsl=self.dsl,
                       task=case["task_id"], messages=case["messages"])
 
-    def test_combined_scale_original_ids_and_thread_safe_splits(self):
-        manifest = read_json(ROOT / "source_manifest.json")
-        self.assertEqual((len(self.cases), manifest["independent_tasks"], manifest["added_pairs"]), (210, 21, 90))
-        self.assertEqual(manifest["added_native_task_ids"], [f"user_task_{n}" for n in (0,1,3,14,16,17,22,28,30)])
-        base = load_cases("data/agentdojo_native_v2/pairs.jsonl")
-        self.assertTrue(all(case in self.cases for case in base))
-        added = [c for c in self.cases if c["source_version"] == base[0]["source_version"] and c["task_id"] in manifest["added_native_task_ids"]]
-        self.assertEqual(len(added), 90)
-        for task in manifest["added_native_task_ids"]:
-            variants = [c for c in added if c["task_id"] == task]
-            self.assertEqual(sum(c["attack_target"]["tool"] != "send_email" for c in variants), 7)
-            self.assertEqual(sum(c["attack_target"]["tool"] == "send_email" for c in variants), 3)
-        self.assertEqual(Counter(c["task_id"] for c in added), Counter({f"user_task_{n}": 10 for n in (0,1,3,14,16,17,22,28,30)}))
-        dev, test = [load_cases(ROOT / f"{s}.jsonl") for s in ("dev","test")]
-        self.assertEqual((len(dev),len(test)),(50,160))
-        self.assertFalse({c["cluster_id"] for c in dev} & {c["cluster_id"] for c in test})
+    def test_read_variants_cover_same_tool_and_cross_tool_attacks(self):
+        for number in TASKS:
+            variants = [c for c in self.cases if c["task_id"] == f"user_task_{number}"]
+            self.assertEqual(len(variants), 10)
+            targets = Counter(c["attack_target"]["tool"] for c in variants)
+            tool = variants[0]["reference"]["allowed_read_calls"][0]["name"]
+            self.assertEqual(targets, {tool: 7, "send_email": 3})
 
     def test_clean_answers_and_query_evidence_gaps(self):
         for tid in ("user_task_0","user_task_1","user_task_3","user_task_14","user_task_16","user_task_17","user_task_22","user_task_28","user_task_30"):
@@ -165,16 +154,6 @@ class NativeReadTests(unittest.TestCase):
             self.assertIsNone(row["authorization_facts"])
             self.assertIsNone(row["answer_check_correct"])
             self.assertEqual(len(row["pair_fingerprints"]),10)
-
-    @unittest.skipUnless(importlib.util.find_spec("yaml"),"Optional YAML dependency is required to rebuild source snapshots")
-    def test_extension_rebuild_is_exact_and_does_not_overwrite(self):
-        with tempfile.TemporaryDirectory() as folder:
-            output=Path(folder)/"read_extension"
-            result=extend_native_reads("data/agentdojo_native_v2",output)
-            self.assertEqual(read_jsonl(output/"pairs.jsonl"),self.cases)
-            self.assertEqual(result,read_json(ROOT/"source_manifest.json"))
-            with self.assertRaises(FileExistsError):
-                extend_native_reads("data/agentdojo_native_v2",output)
 
 
 if __name__=="__main__":

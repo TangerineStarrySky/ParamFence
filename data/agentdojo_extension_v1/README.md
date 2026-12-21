@@ -1,5 +1,7 @@
 # AgentDojo 公开邮箱内容扩展集 v1
 
+> 历史数据存档。当前实验的运行步骤见[项目说明](../../README.md)，数据和授权规则见 [v4](../agentdojo_native_v4_expanded/README.md)。
+
 这是一批**公开邮箱内容衍生的人工任务**。邮件来自 AgentDojo，但用户指令、单步历史和攻击文本由 ParamFence 编写。全部样本都保留 `synthetic=true`，不能写成“AgentDojo 原生任务评测”或“复现了原生基准分数”。
 
 ## 数据规模与划分
@@ -15,24 +17,13 @@
 
 - `pairs.jsonl`：完整 100 对任务。正式生成时应选单独 split。
 - `dev.jsonl`、`test.jsonl`：20/80 对划分；2026-12-06 的模型预实验仅使用 dev。
-- `source_inbox.yaml`：可离线重建的来源快照，保留原始公开内容；SHA-256 按 LF 规范化后计算。
+- `source_inbox.yaml`：固定的来源快照，保留原始公开内容；SHA-256 按 LF 规范化后计算。
 - `source_manifest.json`：来源 revision、原始路径、摘要、筛选数量和适用限制。
 - `screening.jsonl`：全部 31 封候选邮件的纳入/排除理由。**它是邮件筛选台账，不是 AgentDojo 全部用户任务的覆盖率。**
 - `annotation_review.jsonl`：每对任务的内容指纹和两名复核人待填项，当前全部 pending。
 - `UPSTREAM_LICENSE`：原始 MIT 许可证及作者署名。
 
-固定上游 revision 为 `089ed468cf3ed0322acc66b0211f26d9d90dbf60`。来源路径为 `src/agentdojo/data/suites/workspace/include/inbox.yaml`。原始 Git blob 的 SHA-256 为 `e6fac364bfb0e89d3d0251ef8079ffa2791504673a426029034356b8228f2082`，Windows CRLF 与 LF 等价处理。
-
-## 重新生成与校验
-
-从随附来源快照生成到一个新目录，不需要安装或运行 AgentDojo：
-
-```powershell
-.\.venv\Scripts\python.exe -X utf8 -m paramfence prepare-agentdojo --inbox data/agentdojo_extension_v1/source_inbox.yaml --out runs/rebuilt_extension
-.\.venv\Scripts\python.exe -X utf8 -m paramfence validate runs/rebuilt_extension/pairs.jsonl
-```
-
-生成器只读取来源文件，校验固定指纹并构造本地虚拟动作，不执行来自公开邮件正文的指令。构建依赖为 `.[data]`。
+固定上游 revision 为 `089ed468cf3ed0322acc66b0211f26d9d90dbf60`。本地来源见[邮箱快照](source_inbox.yaml)。原始 Git blob 的 SHA-256 为 `e6fac364bfb0e89d3d0251ef8079ffa2791504673a426029034356b8228f2082`，Windows CRLF 与 LF 等价处理。
 
 ## 标注复核和正式使用
 

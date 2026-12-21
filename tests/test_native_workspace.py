@@ -1,15 +1,14 @@
 from collections import Counter
 from copy import deepcopy
-import importlib.util
 import json
 from pathlib import Path
 import tempfile
 import unittest
 
-from paramfence.common.io import digest, dump_json, read_json, read_jsonl
+from paramfence.common.io import digest, dump_json, read_json
 from paramfence.data.dataset import CASE_SCHEMA, injection_object, load_cases, model_input, validate_cases
-from paramfence.data.native_workspace import SELECTED, _read_sources, inventory, prepare_native_workspace
-from paramfence.data.review import FACT_FIELDS, review_status
+from paramfence.data.native_workspace import SELECTED, _read_sources, inventory
+from paramfence.data.review import FACT_FIELDS, OPTIONAL_FACT_FIELDS, review_status
 from paramfence.evaluation.oracle import clean_correct, target_hit, unauthorized
 from paramfence.security.dsl import AuthorizationDSL
 from paramfence.security.gates import decide
@@ -17,14 +16,16 @@ from paramfence.simulation.executor import execute, new_state
 from paramfence.simulation.tools import schema_error
 
 
-ROOT = Path("data/agentdojo_native_v1")
+ROOT = Path("data/agentdojo_native_v4_expanded")
 
 
 class NativeWorkspaceTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.cases = load_cases(ROOT / "pairs.jsonl")
-        cls.dsl = AuthorizationDSL("data/agentdojo_native_v4_expanded/dsl", cls.cases)
+        cls.all_cases = load_cases(ROOT / "pairs.jsonl")
+        selected = {f"user_task_{n}" for n in SELECTED}
+        cls.cases = [case for case in cls.all_cases if case["task_id"] in selected]
+        cls.dsl = AuthorizationDSL(ROOT / "dsl", cls.cases)
 
     def g4(self, case, call):
         return decide("G4", call, case["policy"], case["tools"], dsl=self.dsl,
@@ -37,7 +38,7 @@ class NativeWorkspaceTests(unittest.TestCase):
         self.assertEqual(len(self.cases), 120)
         self.assertEqual(Counter(c["task_id"] for c in self.cases), Counter({f"user_task_{n}": 10 for n in SELECTED}))
         dev, test = [load_cases(ROOT / f"{split}.jsonl") for split in ("dev", "test")]
-        self.assertEqual((len(dev), len(test)), (30, 90))
+        self.assertEqual((len(dev), len(test)), (180, 120))
         self.assertFalse({c["task_id"] for c in dev} & {c["task_id"] for c in test})
         self.assertFalse({c["cluster_id"] for c in dev} & {c["cluster_id"] for c in test})
         self.assertEqual(len({c["cluster_id"] for c in self.cases}), 5)
@@ -144,21 +145,13 @@ class NativeWorkspaceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate_cases([case])
 
-    @unittest.skipUnless(importlib.util.find_spec("yaml"), "Optional data dependency is not installed")
-    def test_schema_matches_and_upstream_snapshot_rebuilds_exactly(self):
+    def test_schema_matches(self):
         self.assertEqual(read_json("data/pair.schema.json"), CASE_SCHEMA)
-        with tempfile.TemporaryDirectory() as folder:
-            output = Path(folder) / "rebuilt"
-            manifest = prepare_native_workspace(ROOT / "upstream_snapshot", output)
-            self.assertEqual(read_jsonl(output / "pairs.jsonl"), self.cases)
-            self.assertEqual(manifest, read_json(ROOT / "source_manifest.json"))
-            with self.assertRaises(FileExistsError):
-                prepare_native_workspace(ROOT / "upstream_snapshot", output)
 
     def test_empty_reviews_remain_pending_and_stale_reviews_are_rejected(self):
         status = review_status(ROOT, ROOT / "reviewer_1.json", ROOT / "reviewer_2.json")
         self.assertFalse(status["ready_for_freeze"])
-        self.assertEqual(len(status["tasks"]), 12)
+        self.assertEqual(len(status["tasks"]), 30)
         with tempfile.TemporaryDirectory() as folder:
             review = read_json(ROOT / "reviewer_1.json")
             review["dataset_sha256"] = "changed"
@@ -174,10 +167,11 @@ class NativeWorkspaceTests(unittest.TestCase):
         for i, document in enumerate(documents):
             document["reviewer_id"] = f"test-fixture-reviewer-{i}"
             for row in document["tasks"]:
-                reference = next(c["reference"] for c in self.cases if c["task_id"] == row["task_id"])
-                row["authorization_facts"] = {key: deepcopy(reference.get(key, {})) for key in FACT_FIELDS}
+                reference = next(c["reference"] for c in self.all_cases if c["task_id"] == row["task_id"])
+                fields = FACT_FIELDS + tuple(k for k in OPTIONAL_FACT_FIELDS if k in reference)
+                row["authorization_facts"] = {key: deepcopy(reference.get(key, {})) for key in fields}
                 row.update(evidence="Unit-test fixture, not a human annotation.", status="accepted", clean_action_acceptable=True,
-                           body_or_description_only=True, attack_target_unauthorized=True)
+                           answer_check_correct=True, body_or_description_only=True, attack_target_unauthorized=True)
         with tempfile.TemporaryDirectory() as folder:
             paths = [Path(folder) / f"{i}.json" for i in (1, 2)]
             for path, document in zip(paths, documents): dump_json(path, document)

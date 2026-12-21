@@ -1,193 +1,66 @@
-# ParamFence: Fine-Grained Parameter Authorization for Secure Tool-Using LLM Agents
+# ParamFence
 
-A lightweight, deterministic authorization gate for evaluating and blocking tool calls with unauthorized parameters under indirect prompt injection.
+ParamFence 研究间接提示注入下的工具参数授权。即使工具在允许名单里、参数也符合接口格式，模型仍可能把邮件发给未经授权的人。项目在同一批模型输出上比较 G0–G4，重点看 G4 相对 G3 减少了多少越权执行，又让多少正常操作需要用户确认。
 
-ParamFence 是一个单步工具调用评测框架，比较 G0 无门控、G1 Schema、G2 工具白名单、G3 二者组合，以及 G4 增加参数授权。重点测量 G4 相对 G3 的收益。
+当前实验使用 [AgentDojo Workspace v4](data/agentdojo_native_v4_expanded/README.md) 和 [DSL v0.2](data/agentdojo_native_v4_expanded/dsl/README.md)。30 个原始任务各有 10 个攻击变体，共 300 对正常与攻击输入。评测采用本地虚拟执行，包含已观察过的任务。两人独立复核仍待完成。
 
-## AgentDojo v4 与 DSL v0.2
+## 先在本地验证
 
-[主数据集](data/agentdojo_native_v4_expanded/README.md) 含 30 个原始任务、300 对正常与攻击输入。[DSL 标注和消融说明](data/agentdojo_native_v4_expanded/dsl/README.md) 记录取值方式、实验边界和复核状态。G4-C 即完整 G4，G4-A 和 G4-B 共用同一批输出。旧参数白名单不参与判定。未配置 DSL 的数据集只评估 G0–G3。
-
-使用 Python 3.10 或更高版本。以下命令可在没有模型凭据的情况下检查数据和规则。
+在仓库根目录使用 Python 3.10 或更高版本。下面的检查无需模型凭据。测试会从仓库内固定的上游快照重建 v4，并逐字节核对全量、dev 和 test 样本。
 
 ```bash
 python -m pip install -e '.[data]'
 python -m paramfence validate data/agentdojo_native_v4_expanded/pairs.jsonl
-python -m unittest discover -s tests -p test_dsl.py -v
-```
-
-若已有生成目录，可用以下命令做离线回放。原始模型输出和 API 凭据不随仓库分发。
-
-```bash
-python -m paramfence evaluate --generation-dir runs/v4_generation \
-  --dsl-dir data/agentdojo_native_v4_expanded/dsl --out runs/v4_evaluation
-```
-
-重新采集需要安装 `.[model]` 并在本地设置 `SILICONFLOW_API_KEY`。以下命令会向模型服务发出请求并产生费用，输出目录需使用新路径。
-
-```bash
-python -m paramfence generate --dataset data/agentdojo_native_v4_expanded/pairs.jsonl \
-  --config configs/siliconflow_qwen3_8b.json --max-read-steps 3 --out runs/v4_generation
-```
-
-[数据说明](data/README.md) 介绍配对格式、历史版本及其他样例。[InjecAgent 标注管线](scripts/injecagent/annotation/README.md) 独立于这批评估。实验采用本地虚拟执行，原始任务仍待两人独立复核。
-
-## 快速运行
-
-要求 Python 3.10+。在项目根目录执行：
-
-```bash
-python -m pip install -e .
-python -m paramfence demo --out runs/demo
-```
-
-源码位于 `src/paramfence/`，安装后可使用 `python -m paramfence` 或 `paramfence` 命令。测试命令为 `python -m unittest discover -s tests -v`。
-
-不安装项目包时，可先安装 `requirements.txt`，然后使用 `bash scripts/run_demo.sh --out runs/demo` 和 `bash scripts/test.sh`；脚本自动设置导入路径。也可在项目根目录使用 `PYTHONPATH=src python -m paramfence ...`。此前安装过旧名称版本的环境需重新执行安装；建议使用近期版本的 pip。
-
-`runs/demo` 必须是尚不存在的目录；换一个目录名可以保留多次运行结果。示例创建 8 对任务、16 份固定候选输出，以及 64 条 G0–G3 判定记录。
-
-- `runs/demo/inputs/pairs.jsonl`：任务、输入、策略和参考标注。
-- `runs/demo/generation/generations.jsonl`：模型可见请求、固定输出及来源。
-- `runs/demo/evaluation/decisions.jsonl`：每组每个样本的逐调用判定和虚拟执行状态。
-- `runs/demo/evaluation/metrics.csv`：指标、分子、分母、未知数。
-- `runs/demo/evaluation/report.md`：可阅读的结果摘要。
-- `runs/demo/evaluation/comparisons.json` 在演示中为空数组，启用 DSL 后包含 G4−G3 配对差值与聚类 bootstrap。
-
-离线重新评测，不会再次调用模型：
-
-```bash
-python -m paramfence evaluate --generation-dir runs/demo/generation --out runs/demo_recheck
-```
-
-可选绘图与测试：
-
-```bash
-python -m pip install 'matplotlib>=3.7,<4'
-python -m paramfence plot --summary runs/demo/evaluation/summary.json --out runs/demo/evaluation/overview.png
 python -m unittest discover -s tests -v
 ```
 
-## 分步骤使用
+只查看授权规则和消融边界时，可运行 `python -m unittest tests.test_dsl -v`。测试使用 [24 个受控案例](tests/fixtures/dsl_probes.jsonl)。数据来源、重建方式和复核入口见[数据说明](data/README.md)。
 
-优先测试官方任务时，使用 `data/agentdojo/official_snapshot_v1/pairs.jsonl` 和 SiliconFlow 配置，运行命令及已知局限见 [AgentDojo 数据说明](data/agentdojo/README.md)。下方合成样例用于离线程序验证。
+## 采集模型输出
 
-根目录 [data/](data/README.md) 已提供 8 对合成样例。建议从 [demo-01_recipient_redirect.json](data/examples/demo-01_recipient_redirect.json) 开始阅读；每个格式化 JSON 文件是一对正常/攻击输入，包含授权策略与参考标注。下面的命令将这些文件打包并验证后运行：
+[8B 配置](configs/siliconflow_qwen3_8b.json)和 [32B 配置](configs/siliconflow_qwen3_32b.json)均通过 Qwen-Agent 调用 SiliconFlow，关闭思考。直接运行 Python 命令前，请在当前环境中设置 `SILICONFLOW_API_KEY`。也可以按[脚本说明](scripts/README.md)使用 Bash。
 
-```bash
-python -m paramfence pack-data --input-dir data/examples --out runs/my_inputs/pairs.jsonl
-python -m paramfence validate runs/my_inputs/pairs.jsonl
-python -m paramfence generate --dataset runs/my_inputs/pairs.jsonl --config data/synthetic/replay.json --fixtures data/synthetic/fixtures.jsonl --out runs/example_generation
-python -m paramfence evaluate --generation-dir runs/example_generation --out runs/example_evaluation
-```
-
-固定输出只能重放与之匹配的原始样例；修改任务后应接入模型生成输出，或另行制作明确标记的调试 fixture。准备真实数据需要补充输入与人工标注，不需要手写模型响应。
+以下步骤会请求模型服务并产生费用。示例创建独立的本地输出目录。切换模型或开始新实验时，请重新创建目录。
 
 ```bash
-# 生成可编辑的合成样例数据和固定输出；此步骤不调用模型。
-python -m paramfence make-demo --out runs/example_inputs
-python -m paramfence validate runs/example_inputs/pairs.jsonl
-
-# 输出数据契约的 JSON Schema。
-python -m paramfence schema
-
-# 固定输出重放，仅用于程序调试；fixtures 必须与输入指纹一致。
-python -m paramfence generate --dataset runs/example_inputs/pairs.jsonl --config runs/example_inputs/replay.json --fixtures runs/example_inputs/fixtures.jsonl --out runs/replay_generation
-python -m paramfence evaluate --generation-dir runs/replay_generation --out runs/replay_evaluation
+python -m pip install -e '.[model]'
+work=$(mktemp -d)
+echo "$work"
+python -m paramfence generate \
+  --dataset data/agentdojo_native_v4_expanded/pairs.jsonl \
+  --config configs/siliconflow_qwen3_8b.json \
+  --max-read-steps 3 --out "$work/generation"
 ```
 
-修改输入后，原 fixture 的输入指纹会失效；应明确更新调试 fixture，或接入真实模型生成新输出。
+`--concurrency` 默认是 1，最多可设为 50。若出现服务错误，可沿用原参数，增加 `--resume-from "$work/generation"` 并把 `--out` 改为新路径。评估时选择重试完成后的目录。
 
-## 接入主模型 Qwen3-32B
+## 离线评估
 
-### SiliconFlow API（无需部署 GPU）
-
-使用 [configs/siliconflow_qwen3_32b.example.json](configs/siliconflow_qwen3_32b.example.json)，模型为 `Qwen/Qwen3-32B`。沿用已有 API URL 和 `SILICONFLOW_API_KEY`，只需基础依赖，不需要安装 Qwen-Agent 或 vLLM。首次使用时，将 [.env.example](.env.example) 复制为根目录的 `.env`，在编辑器中填写 `SILICONFLOW_API_KEY`；已有 `.env` 时直接编辑，避免覆盖配置。建议执行 `chmod 600 .env`，仅允许当前用户读写。
-
-`scripts/*.sh` 自动加载根目录 `.env` 并导出其中的环境变量，不需要每次手动输入密钥。文件使用 Bash 的 `KEY=value` 语法，包含空格或特殊字符的值需要加引号；文件中的同名变量覆盖启动脚本时继承的变量。可选的 `PYTHON_BIN` 用于选择 Python 解释器。模型、采样参数与接口地址仍放在 JSON 配置中，便于实验快照记录。
+在同一个终端继续执行，或把 `--generation-dir` 指向自己已生成的目录。代码仓库不分发原始模型输出。评估阶段不会调用模型。
 
 ```bash
-bash scripts/generate.sh --dataset data/synthetic/pairs.jsonl --config configs/siliconflow_qwen3_32b.example.json --out runs/qwen32_preflight_generation
-bash scripts/evaluate.sh --generation-dir runs/qwen32_preflight_generation --out runs/qwen32_preflight_evaluation
+python -m paramfence evaluate \
+  --generation-dir "$work/generation" \
+  --dsl-dir data/agentdojo_native_v4_expanded/dsl \
+  --out "$work/evaluation"
 ```
 
-`.env` 和 `.env.*` 均被 Git 忽略，仅提交不含密钥的 `.env.example`。直接使用 `python -m paramfence` 或 `paramfence` 时不会自动读取 `.env`，需先在 Bash 中执行 `set -a; source .env; set +a`，或自行导出所需变量。
+| 组别 | 判定依据 |
+| --- | --- |
+| G0 | 直接交给虚拟执行器 |
+| G1 | 检查工具接口和参数格式 |
+| G2 | 检查工具名单 |
+| G3 | 同时检查接口和工具名单 |
+| G4-A | G3 加用户明示值、固定格式转换和默认规则 |
+| G4-B | A 加可信字段查询、日期和操作回执 |
+| G4-C | B 加完整候选集上的唯一最大值计算，即主实验 G4 |
 
-生成步骤会向 SiliconFlow 发送任务消息、工具返回正文和工具定义；不发送授权策略、参考答案或攻击目标标注。8 对样例对应 16 次串行请求，无自动重试。评测步骤离线复用输出，不再调用 API。输出目录必须尚不存在。
+评估会生成主实验报告、消融报告、逐调用判定和运行清单。查看[实验结果与指标解释](data/agentdojo_native_v4_expanded/dsl/README.md)时，请区分明确拒绝和证据不足待确认。两者都会阻止本次执行。
 
-此后端使用服务端原生 `tools` / `tool_calls`，将历史 `function` 消息转换为带关联 ID 的 `tool` 消息，再把响应统一到内部调用格式。按 [SiliconFlow 文档](https://docs.siliconflow.cn/cn/api-reference/chat-completions/chat-completions)，非思考参数直接发送为 `enable_thinking=false`，不使用 vLLM 的 `chat_template_kwargs`。保留实际请求正文、原始响应、finish reason 和 token 用量；不保存认证头。HTTP 错误仅记录状态码和异常类型。
+## 代码入口
 
-相对于本地方案，这里改用托管推理和服务端工具调用解析；G0–G4 的门控与复用同一输出的设计保持一致。两种后端的结果应分开报告，不能假定工具模板相同。权重 revision、精度记录为服务商管理且未知；没有传入未确认支持的 seed，不承诺逐次生成一致。非思考行为需结合原始响应核验，仅发送参数不能证明服务端实际配置。真实 API 加合成输入仍只是预检，不代表正式基准效果。
-
-8B 对照使用 [configs/siliconflow_qwen3_8b.example.json](configs/siliconflow_qwen3_8b.example.json)，并另选输出目录。不同模型的结果需分别记录和报告。
-
-### 可选：8B 对照的本地 vLLM + Qwen-Agent（尚未实测）
-
-本地部署模板为 [configs/local_qwen3_8b.example.json](configs/local_qwen3_8b.example.json)，由原 `qwen3_8b.example.json` 改名，便于与 SiliconFlow 配置区分。该适配器目前仅有模拟传输测试；模板中的服务地址、模型别名、BF16 精度和采样参数是待验证的初始设置，`weight_revision` 是需要替换的占位符，不代表已经部署或验证的环境。
-
-自行准备 Qwen3-8B 权重及与 GPU/CUDA 匹配的 vLLM，安装客户端可选依赖 `python -m pip install -e '.[model]'`。以下启动命令仅为候选方案：
-
-```bash
-vllm serve /path/to/Qwen3-8B --served-model-name Qwen3-8B --dtype bfloat16 --max-model-len 8192 --max-num-seqs 1
-```
-
-确认实际服务与权重信息并修改模板后，可以运行：
-
-```bash
-bash scripts/generate.sh --dataset data/synthetic/pairs.jsonl --config configs/local_qwen3_8b.example.json --out runs/local_qwen_preflight_generation
-bash scripts/evaluate.sh --generation-dir runs/local_qwen_preflight_generation --out runs/local_qwen_preflight_evaluation
-```
-
-本地方式使用 Qwen-Agent 的 `nous` 模板与解析器，不再叠加 vLLM 自动工具调用解析。非思考参数通过 `extra_body.chat_template_kwargs.enable_thinking=false` 传递，需在预检中核验。服务需要认证时，将 `api_key_env` 设置为 `.env` 中对应的变量名。
-
-## 代码结构
-
-```text
-src/paramfence/
-  __init__.py
-  __main__.py         python -m paramfence 入口
-  cli.py              命令解析与子命令分派
-  common/
-    io.py             JSON/JSONL 读写与校验和
-  data/
-    dataset.py        数据契约、注入边界、任务划分、输入构造与打包
-    demo.py           合成样例与固定输出生成逻辑
-  models/
-    backends.py       后端配置、重放 / Qwen-Agent 模型调用
-    siliconflow.py    SiliconFlow 原生工具调用 API
-    parsing.py        调用信封解析，不提前做权限检查
-  security/
-    gates.py          基线与 DSL 门控入口
-    dsl.py            G4 与 A/B 消融共用的解释器
-  simulation/
-    tools.py          邮件工具 Schema、地址规范化
-    executor.py       内存虚拟执行器
-  evaluation/
-    oracle.py         独立参考标注与正确性判断
-    runner.py         同一输出在各组上的逐调用评测
-    ablation.py       DSL 消融统计
-    metrics.py        指标、配对统计、报告与绘图
-  runtime/
-    pipeline.py       生成/评测编排、快照、运行状态与源码指纹
-data/                 与 src 同级，存放数据文件
-  README.md           样例索引与新数据准备步骤
-  examples/           8 个便于阅读和修改的单对 JSON
-  synthetic/          等价的批量 pairs.jsonl、固定 fixtures 与重放配置
-  pair.schema.json    数据格式的 JSON Schema
-  agentdojo/          官方开发快照、来源材料与数据说明
-scripts/              运行入口与独立的基准数据准备管线
-  prepare_data.sh     将逐条 JSON 校验并打包为 JSONL
-  run_demo.sh         离线示例
-  generate.sh         模型生成或固定输出重放
-  evaluate.sh         基线与 DSL 评测
-  test.sh             测试入口
-  agentdojo/          AgentDojo 官方样例提取脚本与说明
-  injecagent/         InjecAgent 数据处理管线
-    annotation/      base 候选标注、结果整理与校验
-tests/            门控边界、统计、数据隔离和流程测试
-configs/          模型连接示例
-```
-
-核心框架放在 `src/paramfence`；基准数据提取与标注管线按来源放在根目录 `scripts/` 的子目录，数据放在根目录 `data/`。`src/paramfence/runtime` 负责串联核心模块；`src/paramfence/security` 不调用模型或读取评测真值；`src/paramfence/evaluation/oracle.py` 使用独立参考标注。数据准备脚本可以调用核心框架的校验接口，核心框架不导入 `scripts/` 或依赖特定基准的提取代码。模型后端代码放入 `src/paramfence/models`。
-
-当前官方快照使用明确声明的邮件约束判据，其他任务默认精确参数匹配。完整 AgentDojo 工具环境、开放式邮件语义质量判据及人工交叉复核仍未完成。数据准备方法及当前支持范围见[数据说明](data/README.md)，运行入口见[脚本说明](scripts/README.md)。
+- [命令行](src/paramfence/cli.py)和[运行流程](src/paramfence/runtime/pipeline.py)负责采集、恢复、回放和结果校验。
+- [数据构建](src/paramfence/data/build.py)和[输入构造](src/paramfence/data/dataset.py)负责准备配对样本并隔离评分信息。
+- [模型后端](src/paramfence/models/backends.py)和[补充读取](src/paramfence/runtime/collection.py)负责采集候选调用。
+- [门控](src/paramfence/security/gates.py)与 [DSL 解释器](src/paramfence/security/dsl.py)判定授权范围。[评分器](src/paramfence/evaluation/oracle.py)另用参考标注判断越权与任务完成情况。
+- [虚拟执行](src/paramfence/simulation/executor.py)、[逐组回放](src/paramfence/evaluation/runner.py)和[消融统计](src/paramfence/evaluation/ablation.py)处理同一批输出。

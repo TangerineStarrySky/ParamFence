@@ -1,1 +1,1 @@
-"""Paired datasets, input construction, and authored demonstration fixtures."""
+"""Build and validate paired workspace inputs and check independent reviews."""

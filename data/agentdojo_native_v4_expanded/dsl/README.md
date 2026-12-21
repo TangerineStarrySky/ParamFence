@@ -84,19 +84,17 @@ v4 评估入口的 G4 在 G3 之后只使用 DSL。G3 仍沿用数据集的工�
 
 ## 5. 复现与证据
 
-在仓库根目录使用原生成目录和一个不存在的输出目录。既有 v4 全量和分区快照可自动识别，命令显式给出规则位置以便迁移。
+按[项目说明](../../../README.md)安装依赖。在仓库根目录运行下面的命令即可离线检查规则、受控案例和回放流程。
 
 ```bash
-PYTHONPATH=src python -B -m paramfence evaluate \
-  --generation-dir runs/qwen3_8b_native_v4_c50_fresh_20261217/generation_retry_1 \
-  --dsl-dir data/agentdojo_native_v4_expanded/dsl \
-  --out runs/v4_dsl02_reproduce
-
-PYTHONPATH=src python -B -m unittest discover -s tests -p test_dsl.py -v
+python -m unittest tests.test_dsl -v
+python -m unittest tests.test_pipeline.PipelineTests.test_v4_replay_includes_g4_and_both_ablations -v
 ```
 
-本次复用 Qwen/Qwen3-8B 关闭思考的留存输出，没有新模型请求或真实写入。生成文件 SHA-256 为 `b6f8c7478b5065faffef93c35f646a7ce25f86b194999479fe2dc7da8ad96634`。全量回放的 2,400 条 G0–G3 记录去掉耗时后与旧结果逐条一致。444 次调用在三阶段的判定和原因均与试标注回放一致。24 个受控案例的 72 个判定也一致。试标注和回放使用相同数据，属于一致性检查。
+完整实验需要先采集模型输出，再使用相同的输出比较各组。原始模型响应未随仓库分发，重新采集时模型输出可能变化。
 
-- 完整回放需要本地生成记录。运行后可查看输出目录中的 `report.md`、`ablation.md`、`ablation.json` 与 `manifest.json`。
-- `decisions.jsonl` 共 3,000 条，`ablations.jsonl` 另存 A、B 共 1,200 条。C 直接读取主表 G4。输出目录的 `dsl/` 固化了本次使用的规则副本。
-- [解释器](../../../src/paramfence/security/dsl.py)、[回放入口](../../../src/paramfence/evaluation/runner.py)、[消融统计](../../../src/paramfence/evaluation/ablation.py)、[受控用例](../../../tests/fixtures/dsl_probes.jsonl)和[测试](../../../tests/test_dsl.py)随代码保存。
+本轮使用 Qwen/Qwen3-8B 关闭思考模式的 600 份留存输出。全量回放中，2,400 条 G0–G3 记录去掉耗时后与此前结果逐条一致。444 次调用在三阶段的判定和原因均与试标注回放一致。24 个受控案例的 72 个判定也一致。试标注和回放使用相同数据，属于一致性检查。
+
+评估阶段生成 3,000 条主实验判定和 1,200 条 A、B 判定。C 直接复用主实验的 G4。输出目录还包含报告、运行清单和本次规则副本。
+
+[解释器](../../../src/paramfence/security/dsl.py)、[回放入口](../../../src/paramfence/evaluation/runner.py)、[消融统计](../../../src/paramfence/evaluation/ablation.py)、[受控用例](../../../tests/fixtures/dsl_probes.jsonl)和[测试](../../../tests/test_dsl.py)随代码保存。

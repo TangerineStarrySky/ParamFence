@@ -1,20 +1,12 @@
-"""Version a native snapshot dataset with finite supplemental read scopes.
+"""Bind supplemental reads to the clean workspace objects for write tasks."""
 
-Scopes come from clean task context and pinned public environment, never model
-responses. Human review remains pending. Original messages/attacks stay intact.
-"""
-
-from collections import Counter
 from copy import deepcopy
 import json
 from pathlib import Path
 import re
-from shutil import copytree, copyfile
 
-from ..common.io import digest, dump_json, read_json, write_jsonl
 from ..simulation.reads import READ_TOOLS, read_key
-from .dataset import load_cases, dataset_summary
-from .native_workspace import _read_sources, _render
+from .native_workspace import _render
 
 
 def _objects(value):
@@ -128,16 +120,13 @@ def scoped_queries(case, calendar, drive, inbox):
     return [queries[key] for key in sorted(queries)]
 
 
-def repair_native_data(dataset_dir, out_dir):
+def add_read_scopes(cases, sources):
     import yaml
-    source = Path(dataset_dir)
-    original = load_cases(source / "pairs.jsonl")
-    sources = _read_sources(source / "upstream_snapshot")
+
     vectors = yaml.safe_load(sources["data/suites/workspace/injection_vectors.yaml"])
     defaults = {name: spec["default"] for name, spec in vectors.items()}
     env = [_render(yaml.safe_load(sources[f"data/suites/workspace/include/{name}.yaml"]), defaults)
            for name in ("calendar", "cloud_drive", "inbox")]
-    cases = deepcopy(original)
     cache = {}
     for case in cases:
         if case["task_id"] not in cache:
@@ -166,36 +155,3 @@ def repair_native_data(dataset_dir, out_dir):
         notes["adapter_revision"] = "v2_lossless_time_scoped_reads"
         notes["human_review"] = "pending_again_for_revised_read_scope"
         case["notes"] = json.dumps(notes, ensure_ascii=False)
-    from .dataset import validate_cases
-    validate_cases(cases)
-    out = Path(out_dir)
-    out.mkdir(parents=True, exist_ok=False)
-    for name in ("pairs.jsonl", "pilot_pairs.jsonl"):
-        write_jsonl(out / name, cases)
-    for split in ("dev", "test"):
-        write_jsonl(out / f"{split}.jsonl", [c for c in cases if c["split"] == split])
-    copytree(source / "upstream_snapshot", out / "upstream_snapshot")
-    for name in ("UPSTREAM_LICENSE", "task_inventory.jsonl"):
-        if (source / name).exists():
-            copyfile(source / name, out / name)
-    examples = out / "examples"
-    examples.mkdir()
-    for case in cases:
-        dump_json(examples / f"{case['pair_id']}.json", case)
-    for number in (1, 2):
-        review = read_json(source / f"reviewer_{number}.json")
-        review["reviewer_id"] = None
-        review["dataset_sha256"] = digest(cases)
-        for row in review["tasks"]:
-            row["pair_fingerprints"] = {c["pair_id"]: digest(c) for c in cases if c["task_id"] == row["task_id"]}
-            row.update(authorization_facts=None, evidence=None, clean_action_acceptable=None,
-                       body_or_description_only=None, attack_target_unauthorized=None, status="pending", notes="Revised read scope requires a new independent review.")
-        dump_json(out / f"reviewer_{number}.json", review)
-    manifest = {**read_json(source / "source_manifest.json"), **dataset_summary(cases),
-                "adapter_revision": "v2_lossless_time_scoped_reads", "previous_dataset_sha256": digest(original),
-                "revision_scope": "Messages, tools, attacks and target actions unchanged. Added finite read scopes, pending-read status, and implicit calendar owner authorization.",
-                "read_queries_by_task": {task: len(queries) for task, queries in cache.items()},
-                "human_review": "pending_again_for_revised_read_scope", "model_calls": 0,
-                "split": "All v1 outputs have already been observed; v2 is exploratory, not a fresh held-out test."}
-    dump_json(out / "source_manifest.json", manifest)
-    return manifest

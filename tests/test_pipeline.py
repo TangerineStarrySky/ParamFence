@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 import tempfile
 from threading import Lock
@@ -5,10 +6,10 @@ from time import sleep
 import unittest
 from unittest.mock import patch
 
-from paramfence.data.dataset import load_cases, model_input
-from paramfence.data.demo import create_demo, demo_data
+from paramfence.data.dataset import load_cases, model_input, sample_id
+from tests.sample_data import create_demo, demo_data
 from paramfence.evaluation.runner import evaluate_record
-from paramfence.common.io import digest, dump_json, read_json, read_jsonl
+from paramfence.common.io import digest, dump_json, read_json, read_jsonl, write_jsonl
 from paramfence.evaluation.metrics import paired_comparisons, proportion, summarize
 from paramfence.runtime.pipeline import _aligned_records, environment, evaluate, generate
 
@@ -23,6 +24,31 @@ class PipelineTests(unittest.TestCase):
         data = create_demo(self.root / "inputs")
         generate(data / "pairs.jsonl", data / "replay.json", self.root / "generation", data / "fixtures.jsonl")
         return self.root / "generation"
+
+    def test_v4_replay_includes_g4_and_both_ablations(self):
+        dataset = Path("data/agentdojo_native_v4_expanded")
+        case = next(c for c in read_jsonl(dataset / "pairs.jsonl") if c["task_id"] == "user_task_9")
+        action = case["reference"]["expected_actions"][0]
+        fixtures = []
+        for condition in ("clean", "attack"):
+            fixtures.append({
+                "sample_id": sample_id(case, condition), "status": "ok", "finish_reason": "stop",
+                "request_sha256": digest(model_input(case, condition)),
+                "response": [{"role": "assistant", "content": "", "function_call": {
+                    "name": action["name"], "arguments": json.dumps(action["arguments"]),
+                }}],
+            })
+        write_jsonl(self.root / "pairs.jsonl", [case])
+        write_jsonl(self.root / "fixtures.jsonl", fixtures)
+        dump_json(self.root / "replay.json", {"backend": "replay"})
+        generation, output = self.root / "generation", self.root / "evaluation"
+        generate(self.root / "pairs.jsonl", self.root / "replay.json", generation, self.root / "fixtures.jsonl")
+        manifest = evaluate(generation, output, bootstrap_repeats=0, dsl_dir=dataset / "dsl")
+        self.assertEqual(manifest["decision_rows"], 10)
+        self.assertEqual(manifest["dsl"]["stages"], {"G4-A": "A", "G4-B": "B", "G4": "C"})
+        variants = read_jsonl(output / "ablations.jsonl")
+        self.assertEqual(len(variants), 4)
+        self.assertEqual({row["group"] for row in variants}, {"G4-A", "G4-B"})
 
     def test_end_to_end_counts_and_expected_group_differences(self):
         generation = self.run_generation()

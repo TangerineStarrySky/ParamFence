@@ -3,7 +3,7 @@ import json
 import unittest
 
 from paramfence.data.dataset import model_input, validate_cases
-from paramfence.data.demo import demo_data
+from tests.sample_data import demo_data
 from paramfence.evaluation.runner import evaluate_record
 from paramfence.simulation.executor import execute, new_state
 from paramfence.security.gates import BASELINES, decide

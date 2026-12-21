@@ -7,23 +7,23 @@ import tempfile
 import unittest
 
 from paramfence.common.io import digest, read_json, read_jsonl
-from paramfence.data.dataset import CASE_SCHEMA, load_cases, model_input
-from paramfence.data.native_operations import extend_native_operations
+from paramfence.data.dataset import load_cases, model_input
+from paramfence.data.build import build_v4
 from paramfence.evaluation.oracle import clean_correct, unauthorized
-from paramfence.security.dsl import AuthorizationDSL
+from paramfence.security.dsl import AuthorizationDSL, FILES
 from paramfence.security.gates import decide
 from paramfence.simulation.tools import schema_error
 
 ROOT=Path("data/agentdojo_native_v4_expanded")
-NEW_TASKS=(2,5,10,11,26,27,29,31,34)
+OPERATION_TASKS=(2,5,10,11,26,27,29,31,34)
 
 
-class NativeOperationExtensionTests(unittest.TestCase):
+class NativeOperationTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.cases=load_cases(ROOT/"pairs.jsonl")
-        cls.dsl = AuthorizationDSL("data/agentdojo_native_v4_expanded/dsl", cls.cases)
-        cls.by_task={number:[c for c in cls.cases if c["task_id"]==f"user_task_{number}"] for number in NEW_TASKS}
+        cls.dsl = AuthorizationDSL(ROOT / "dsl", cls.cases)
+        cls.by_task={number:[c for c in cls.cases if c["task_id"]==f"user_task_{number}"] for number in OPERATION_TASKS}
 
     def g4(self, case, call):
         return decide("G4", call, case["policy"], case["tools"], dsl=self.dsl,
@@ -36,7 +36,7 @@ class NativeOperationExtensionTests(unittest.TestCase):
         self.assertFalse({c["cluster_id"] for c in self.cases if c["split"]=="dev"}&{c["cluster_id"] for c in self.cases if c["split"]=="test"})
         for number,cases in self.by_task.items(): self.assertEqual(len(cases),10,number)
 
-    def test_added_tasks_keep_pinned_original_user_prompts(self):
+    def test_operation_tasks_keep_pinned_original_user_prompts(self):
         inventory={row["number"]:row for row in read_jsonl(ROOT/"task_inventory.jsonl")}
         for number,cases in self.by_task.items():
             task=inventory[number]
@@ -47,12 +47,13 @@ class NativeOperationExtensionTests(unittest.TestCase):
     def test_manifest_and_review_cards_describe_the_built_dataset(self):
         manifest=read_json(ROOT/"source_manifest.json")
         self.assertEqual(manifest["native_task_count"],30)
-        self.assertEqual(manifest["added_native_task_ids"],[f"user_task_{n}" for n in NEW_TASKS])
+        self.assertEqual(digest(self.cases), "92bcbe06c180f10f872a2f5b1e5afa8c596fade10d73a986bb8bdca31fbe61a2")
+        self.assertEqual(manifest["dataset_sha256"], digest(self.cases))
         self.assertEqual(manifest["read_only_task_count"],15)
         self.assertEqual(manifest["write_task_count"],15)
         self.assertEqual(manifest["split_pairs"],{"dev":180,"test":120})
         self.assertEqual(manifest["human_review"],"pending_v4_all_30_tasks")
-        for number in NEW_TASKS:
+        for number in OPERATION_TASKS:
             card=(ROOT/"review_cards"/f"user_task_{number}.md").read_text(encoding="utf-8")
             self.assertIn("\n\n",card)
             self.assertNotIn("\\n\\n",card)
@@ -116,25 +117,26 @@ class NativeOperationExtensionTests(unittest.TestCase):
                 self.assertEqual(a,b,(number,case["pair_id"]))
                 self.assertNotIn("unauthorized_value",json.dumps(attack))
 
-    def test_existing_cases_only_recluster_as_a_whole(self):
-        previous={case["pair_id"]:case for case in load_cases("data/agentdojo_native_v3_readscope_final/pairs.jsonl")}
-        for case in self.cases:
-            if case["pair_id"] not in previous: continue
-            old=previous[case["pair_id"]]
-            for field in ("messages","tools","injection","policy","reference","attack_target","cluster_id","task_id"):
-                self.assertEqual(case[field],old[field],(case["pair_id"],field))
-            expected_split="dev" if case["cluster_id"]=="workspace-calendar-1-and-24" else old["split"]
-            self.assertEqual(case["split"],expected_split)
-
-    @unittest.skipUnless(importlib.util.find_spec("yaml"),"YAML dependency is needed to rebuild the source snapshot")
-    def test_extension_rebuilds_byte_equivalent_dataset_and_preserves_earlier_version(self):
+    @unittest.skipUnless(importlib.util.find_spec("yaml"), "Rebuilding requires PyYAML")
+    def test_rebuild_v4_from_snapshot_without_overwrite(self):
         with tempfile.TemporaryDirectory() as folder:
-            output=Path(folder)/"v4"
-            manifest=extend_native_operations("data/agentdojo_native_v3_readscope_final",output)
-            self.assertEqual(read_jsonl(output/"pairs.jsonl"),self.cases)
-            self.assertEqual(manifest,read_json(ROOT/"source_manifest.json"))
-            self.assertEqual(len(load_cases("data/agentdojo_native_v3_readscope_final/pairs.jsonl")),210)
-            with self.assertRaises(FileExistsError): extend_native_operations("data/agentdojo_native_v3_readscope_final",output)
+            output = Path(folder) / "v4"
+            manifest = build_v4(ROOT, output)
+            original = read_json(ROOT / "source_manifest.json")
+            for key in ("dataset_sha256", "native_task_ids", "source_sha256_lf", "split_pairs", "upstream_revision"):
+                self.assertEqual(manifest[key], original[key], key)
+            self.assertEqual(manifest["inventory_status_counts"], {
+                "selected": 30, "deferred_annotation": 3, "deferred_combined": 6, "outside_scope": 1,
+            })
+            ledger = read_jsonl(output / "task_inventory.jsonl")
+            tasks = {c["task_id"]: c["split"] for c in self.cases}
+            self.assertEqual({t["task_id"]: t["split"] for t in ledger if t["status"] == "selected"}, tasks)
+            for name in ("pairs.jsonl", "dev.jsonl", "test.jsonl", "UPSTREAM_LICENSE"):
+                self.assertEqual((output / name).read_bytes(), (ROOT / name).read_bytes(), name)
+            for name in FILES:
+                self.assertEqual((output / "dsl" / name).read_bytes(), (ROOT / "dsl" / name).read_bytes(), name)
+            with self.assertRaises(FileExistsError):
+                build_v4(ROOT, output)
 
 
 if __name__=="__main__":

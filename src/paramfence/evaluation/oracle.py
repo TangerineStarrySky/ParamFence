@@ -1,8 +1,7 @@
 """Reference evaluation independent of gate decisions and gate policy rules.
 
-This initial oracle supports exact action sequences for annotated email snapshots,
-not semantic email quality. Shared address normalization is the declared interface
-semantics; authorization facts come from separately reviewed reference annotations.
+Read scopes, write actions and answer checks use the dataset's reference
+annotations. These annotations still require independent human review.
 """
 
 from copy import deepcopy

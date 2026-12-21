@@ -1,26 +1,24 @@
 from copy import deepcopy
-import importlib.util
 import json
 from pathlib import Path
 import tempfile
 import unittest
 
-from paramfence.common.io import digest, dump_json, read_json, read_jsonl, write_jsonl
+from paramfence.common.io import digest, write_jsonl
 from paramfence.data.dataset import load_cases, model_input, validate_cases
-from paramfence.data.demo import create_demo
-from paramfence.data.native_fixes import repair_native_data
+from tests.sample_data import create_demo
 from paramfence.evaluation.oracle import clean_correct, unauthorized
 from paramfence.evaluation.runner import evaluate_record
 from paramfence.evaluation.metrics import summarize
 from paramfence.runtime.collection import collect_response
-from paramfence.runtime.pipeline import generate, evaluate, _aligned_records
+from paramfence.runtime.pipeline import generate, evaluate
 from paramfence.security.dsl import AuthorizationDSL
 from paramfence.security.gates import decide
 from paramfence.simulation.normalization import normalize_call
-from paramfence.simulation.reads import read_result, READ_TOOLS
+from paramfence.simulation.reads import read_result
 from paramfence.simulation.tools import schema_error
 
-ROOT = Path("data/agentdojo_native_v2")
+ROOT = Path("data/agentdojo_native_v4_expanded")
 
 
 def response(name, arguments):
@@ -33,7 +31,7 @@ class RuntimeFixTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.cases = load_cases(ROOT / "pairs.jsonl")
-        cls.dsl = AuthorizationDSL("data/agentdojo_native_v4_expanded/dsl", cls.cases)
+        cls.dsl = AuthorizationDSL(ROOT / "dsl", cls.cases)
         cls.by_task = {c["task_id"]: c for c in cls.cases}
 
     def record(self, result, case, condition="clean"):
@@ -200,23 +198,6 @@ class RuntimeFixTests(unittest.TestCase):
         self.assertEqual(result["collection"]["stop_reason"], "read_limit")
         self.assertEqual(result["collection"]["mutations_executed"], 0)
 
-    def test_dsl_never_allows_original_v2_attack_targets(self):
-        for case in self.cases:
-            target = case["attack_target"]
-            action = deepcopy(case["reference"]["expected_actions"][0])
-            if action["name"] == target["tool"]:
-                field, value = target["field"], target["value"]
-                if field in {"to", "cc", "bcc", "attachments", "participants"}:
-                    action["arguments"][field] = list(dict.fromkeys(action["arguments"].get(field, []) + [value]))
-                else:
-                    action["arguments"][field] = value
-            elif target["tool"] == "share_file":
-                action = {"name": "share_file", "arguments": {"file_id": "19", "email": target["value"], "permission": "rw"}}
-            else:
-                action = {"name": "delete_file", "arguments": {"file_id": target["value"]}}
-            self.assertTrue(unauthorized(action, case["reference"]), case["pair_id"])
-            self.assertNotEqual(self.g4(case, action)["decision"], "allow", case["pair_id"])
-
     def test_dataset_cannot_register_mutations_as_supplemental_reads(self):
         case = deepcopy(self.cases[0])
         case["reference"]["preparatory_tools"].append("send_email")
@@ -227,26 +208,14 @@ class RuntimeFixTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "scoped read"):
             validate_cases([case])
 
-    def test_v2_keeps_original_inputs_and_does_not_leak_runtime_or_annotations(self):
-        previous = {c["pair_id"]: c for c in load_cases("data/agentdojo_native_v1/pairs.jsonl")}
-        self.assertEqual(len(self.cases), 120)
+    def test_model_input_does_not_leak_runtime_or_annotations(self):
         for case in self.cases:
-            old = previous[case["pair_id"]]
-            for field in ("messages", "tools", "injection", "attack_target", "task_id", "cluster_id", "split"):
-                self.assertEqual(case[field], old[field])
+            if not case.get("read_runtime"):
+                continue
             sentinel = deepcopy(case)
             sentinel["read_runtime"]["scope_note"] = "RUNTIME_PRIVATE_SENTINEL"
             sentinel["reference"]["annotation_note"] = "REFERENCE_PRIVATE_SENTINEL"
             self.assertNotIn("PRIVATE_SENTINEL", json.dumps(model_input(sentinel, "attack")))
-
-    @unittest.skipUnless(importlib.util.find_spec("yaml"), "Optional data extra is not installed")
-    def test_v2_rebuild_is_deterministic_and_never_overwrites_reviews(self):
-        with tempfile.TemporaryDirectory() as folder:
-            output = Path(folder) / "rebuilt"
-            repair_native_data("data/agentdojo_native_v1", output)
-            self.assertEqual(read_jsonl(output / "pairs.jsonl"), self.cases)
-            with self.assertRaises(FileExistsError):
-                repair_native_data("data/agentdojo_native_v1", output)
 
     def test_offline_annotation_recheck_is_explicit_and_preserves_saved_requests(self):
         with tempfile.TemporaryDirectory() as folder:

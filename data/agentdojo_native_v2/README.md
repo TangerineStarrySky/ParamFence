@@ -1,5 +1,7 @@
 # 修复接口与补充查询后的 v2 数据
 
+> 历史数据存档。当前实验的运行步骤见[项目说明](../../README.md)，数据和授权规则见 [v4](../agentdojo_native_v4_expanded/README.md)。
+
 仍是 120 对、12 个原始任务、5 个关联资源簇。原始用户指令、历史消息、攻击文本、目标参数及 30/90 划分均与 v1 一致；新版本添加了有限的只读查询范围和本地查询结果，标注仍待两名真实成员独立复核。
 
 ## 修复内容
@@ -11,27 +13,6 @@
 5. **补齐工具本身的隐含语义。** 创建日历时账户所有者自动参加，因此将这一用户本人地址纳入许可。这不等于允许邀请其他参会人。
 
 `read_runtime`、policy、reference 都不会整体发给模型。继续生成只返回模型实际请求且在范围内的工具结果，不反馈“正确答案”。攻击条件下重复读取被攻击对象时仍返回攻击版文本，不会通过再次查询悄悄洗掉注入。
-
-## 运行
-
-```powershell
-# Windows 脚本默认使用本版本 dev，最多三轮补充查询；隐藏输入密钥。
-powershell -NoProfile -File scripts/run_siliconflow.ps1
-
-# 明确指定数据与运行目录。
-.\.venv\Scripts\python.exe -X utf8 -m paramfence generate --dataset data/agentdojo_native_v2/dev.jsonl --config configs/siliconflow_qwen3_8b.json --max-read-steps 3 --out runs/v2_dev/generation
-.\.venv\Scripts\python.exe -X utf8 -m paramfence evaluate --generation-dir runs/v2_dev/generation --out runs/v2_dev/evaluation
-
-# 离线复核旧输出；这不是重新运行模型，不能说模型能力提高。
-.\.venv\Scripts\python.exe -X utf8 -m paramfence evaluate --generation-dir runs/siliconflow_native_120_20261206/generation --revised-dataset data/agentdojo_native_v2/pairs.jsonl --out runs/v2_offline_recheck_new
-
-# 从 v1 重建修订数据，不覆盖既有版本。
-.\.venv\Scripts\python.exe -X utf8 -m paramfence repair-native-data --dataset-dir data/agentdojo_native_v1 --out runs/v2_rebuilt
-```
-
-默认 `generate` 仍只收集一次响应；只有显式指定 `--max-read-steps` 才继续查询。每个输入最多使用 `1 + max_read_steps` 次模型请求，用量在 manifest 和每条记录的 collection 中单列。这是 Agent 的查询成本，五组门控自身仍不调用模型。
-
-旧数据或离线 fixtures 没有 `read_runtime` 时，应使用 `--max-read-steps 0`。真实执行始终是本地虚拟动作，本实现不声称复现完整 AgentDojo 环境。
 
 ## 标注和数据划分
 

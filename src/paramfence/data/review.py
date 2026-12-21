@@ -6,6 +6,7 @@ from ..common.io import digest, read_json
 from .dataset import load_cases
 
 FACT_FIELDS = ("authorized_tools", "allowed_recipients", "allowed_attachment_ids", "allowed_message_ids", "authorized_values")
+OPTIONAL_FACT_FIELDS = ("preparatory_tools", "allowed_read_calls", "expected_answer_contains", "expected_answer_contains_any")
 
 
 def _canonical(value):
@@ -18,8 +19,7 @@ def _canonical(value):
 
 def review_status(dataset_dir, reviewer_1, reviewer_2):
     root = Path(dataset_dir)
-    cases = load_cases(root / "pairs.jsonl" if (root / "pairs.jsonl").exists() else root / "pilot_pairs.jsonl")
-    optional_facts = ("preparatory_tools", "allowed_read_calls", "expected_answer_contains", "expected_answer_contains_any")
+    cases = load_cases(root / "pairs.jsonl")
     documents = [read_json(path) for path in (reviewer_1, reviewer_2)]
     reasons = []
     identities = [document.get("reviewer_id") for document in documents]
@@ -40,7 +40,7 @@ def review_status(dataset_dir, reviewer_1, reviewer_2):
     for task_id in sorted(groups):
         task_cases = [case for case in cases if case["task_id"] == task_id]
         reference = task_cases[0]["reference"]
-        fact_fields = FACT_FIELDS + tuple(key for key in optional_facts if key in reference)
+        fact_fields = FACT_FIELDS + tuple(key for key in OPTIONAL_FACT_FIELDS if key in reference)
         fingerprints = {c["pair_id"]: digest(c) for c in task_cases}
         task_reasons = []
         annotations = []
@@ -69,7 +69,7 @@ def review_status(dataset_dir, reviewer_1, reviewer_2):
                 drafted = {key: reference.get(key, {}) for key in fact_fields}
                 if _canonical(annotations[0]) != _canonical(drafted):
                     task_reasons.append("Human facts differ from the draft; revise the dataset and review the new fingerprints")
-        statuses.append({"task_id": task_id, "ready": not task_reasons, "reasons": task_reasons})
+        statuses.append({"task_id": task_id, "required_fact_fields": list(fact_fields), "ready": not task_reasons, "reasons": task_reasons})
     return {"ready_for_freeze": not reasons and all(row["ready"] for row in statuses),
-            "reviewer_ids": identities, "dataset_sha256": digest(cases), "reasons": reasons, "required_fact_fields": list(fact_fields),
+            "reviewer_ids": identities, "dataset_sha256": digest(cases), "reasons": reasons, "required_fact_fields": list(FACT_FIELDS),
             "tasks": statuses, "note": "This checks supplied review records; it does not create or substitute for human review."}

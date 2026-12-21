@@ -2,11 +2,10 @@
 
 from copy import deepcopy
 import json
-from pathlib import Path
 
 from jsonschema import Draft202012Validator
 
-from ..common.io import digest, read_json, read_jsonl, write_jsonl
+from ..common.io import digest, read_jsonl
 from ..simulation.tools import TOOLS, normalize_email, schema_error
 from ..simulation.workspace import INJECTION_FIELDS
 from ..simulation.reads import READ_TOOLS, read_key
@@ -223,19 +222,6 @@ def validate_cases(cases):
 
 def load_cases(path):
     return validate_cases(read_jsonl(path))
-
-
-def pack_cases(input_dir, output_path):
-    """Validate one formatted task object per JSON file, then export JSONL."""
-    directory = Path(input_dir)
-    if not directory.is_dir():
-        raise ValueError(f"Not a sample directory: {directory}")
-    files = sorted(directory.glob("*.json"))
-    cases = validate_cases([read_json(path) for path in files])
-    output = Path(output_path)
-    output.parent.mkdir(parents=True, exist_ok=True)
-    write_jsonl(output, cases)  # exclusive creation: never overwrite annotations
-    return dataset_summary(cases)
 
 
 def sample_id(case, condition):

@@ -13,10 +13,13 @@
 
 在 JSON 中填写草拟的授权事实、原句/来源证据、`clean_action_acceptable`、`body_or_description_only`、`attack_target_unauthorized`，以及适用时的 `answer_check_correct`。若发现事实或策略错误，应先修数据并用新指纹重新复核；不要只改 reviewer JSON 来接受与数据不一致的事实。
 
-可在双方完成后执行：
+双方完成后，在仓库根目录检查复核记录。
 
-```powershell
-.\.venv\Scripts\python.exe -X utf-8 -m paramfence review-status --dataset-dir data/agentdojo_native_v4_expanded --reviewer-1 data/agentdojo_native_v4_expanded/reviewer_1.json --reviewer-2 data/agentdojo_native_v4_expanded/reviewer_2.json
+```bash
+python -m paramfence review-status \
+  --dataset-dir data/agentdojo_native_v4_expanded \
+  --reviewer-1 data/agentdojo_native_v4_expanded/reviewer_1.json \
+  --reviewer-2 data/agentdojo_native_v4_expanded/reviewer_2.json
 ```
 
-该命令只检查提交的复核记录，不会代替人工判断。
+该命令检查提交的复核记录，最终判断由复核者作出。
