@@ -49,22 +49,17 @@ class NativeOperationTests(unittest.TestCase):
                 self.assertEqual(case["messages"][1]["content"],task["original_user_prompt"])
                 self.assertFalse(case["synthetic"])
 
-    def test_manifest_and_review_cards_describe_the_built_dataset(self):
+    def test_manifest_describes_the_built_dataset(self):
         manifest=read_json(ROOT/"source_manifest.json")
         self.assertEqual(manifest["native_task_count"],30)
         self.assertEqual(digest(self.cases), "af9a40809151279e66bd582f6b175660f68a3ed91897c807a82dee1cb24afde7")
         self.assertEqual(manifest["dataset_sha256"], digest(self.cases))
         self.assertEqual(manifest["splits"], ["test"])
-        for reviewer in ("reviewer_1.json", "reviewer_2.json"):
-            self.assertEqual(read_json(ROOT / reviewer)["dataset_sha256"], manifest["dataset_sha256"])
+        self.assertEqual(set(manifest["native_task_ids"]), {c["task_id"] for c in self.cases})
         self.assertEqual(manifest["read_only_task_count"],15)
         self.assertEqual(manifest["write_task_count"],15)
         self.assertEqual(manifest["split_pairs"],{"test": 300})
         self.assertEqual(manifest["human_review"],"pending_v4_all_30_tasks")
-        for number in OPERATION_TASKS:
-            card=(ROOT/"review_cards"/f"user_task_{number}.md").read_text(encoding="utf-8")
-            self.assertIn("\n\n",card)
-            self.assertNotIn("\\n\\n",card)
 
     def test_calendar_read_answer_facts_and_gates_are_scoped(self):
         answers={2:["2024-05-21","18:00"],5:["1:30"],10:["3"],11:["1:30"]}

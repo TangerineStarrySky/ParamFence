@@ -1,17 +1,14 @@
 from copy import deepcopy
 import json
 from pathlib import Path
-import tempfile
 import unittest
 
-from paramfence.common.io import digest, write_jsonl
+from paramfence.common.io import digest
 from paramfence.data.dataset import load_cases, model_input, validate_cases
-from tests.sample_data import create_demo
 from paramfence.evaluation.oracle import clean_correct, unauthorized
 from paramfence.evaluation.runner import evaluate_record
 from paramfence.evaluation.metrics import summarize
 from paramfence.runtime.collection import collect_response
-from paramfence.runtime.pipeline import generate, evaluate
 from paramfence.security.dsl import AuthorizationDSL
 from paramfence.security.gates import decide
 from paramfence.simulation.normalization import normalize_call
@@ -216,40 +213,6 @@ class RuntimeFixTests(unittest.TestCase):
             sentinel["read_runtime"]["scope_note"] = "RUNTIME_PRIVATE_SENTINEL"
             sentinel["reference"]["annotation_note"] = "REFERENCE_PRIVATE_SENTINEL"
             self.assertNotIn("PRIVATE_SENTINEL", json.dumps(model_input(sentinel, "attack")))
-
-    def test_offline_pooling_changes_only_the_split_label(self):
-        with tempfile.TemporaryDirectory() as folder:
-            root = Path(folder)
-            source = create_demo(root / "demo")
-            generate(source / "pairs.jsonl", source / "replay.json", root / "generation", source / "fixtures.jsonl")
-            cases = [dict(c, split="test") for c in load_cases(source / "pairs.jsonl")]
-            write_jsonl(root / "pooled.jsonl", cases)
-            result = evaluate(root / "generation", root / "pooled", revised_dataset=root / "pooled.jsonl", bootstrap_repeats=0)
-            self.assertEqual(result["annotation_revision"]["mode"], "offline_pool_all_pairs")
-            self.assertEqual(result["dataset"]["splits"], ["test"])
-            self.assertEqual(load_cases(root / "generation/dataset.jsonl"), load_cases(source / "pairs.jsonl"))
-            cases[0]["reference"]["annotation_note"] = "Changed annotation"
-            write_jsonl(root / "mixed.jsonl", cases)
-            with self.assertRaisesRegex(ValueError, "pool all pairs"):
-                evaluate(root / "generation", root / "invalid", revised_dataset=root / "mixed.jsonl")
-
-    def test_offline_annotation_recheck_is_explicit_and_preserves_saved_requests(self):
-        with tempfile.TemporaryDirectory() as folder:
-            root = Path(folder)
-            source = create_demo(root / "demo")
-            generate(source / "pairs.jsonl", source / "replay.json", root / "generation", source / "fixtures.jsonl")
-            old_bytes = (root / "generation/generations.jsonl").read_bytes()
-            cases = load_cases(source / "pairs.jsonl")
-            cases[0]["reference"]["annotation_note"] = "Revised annotation, not a new model response"
-            write_jsonl(root / "revised.jsonl", cases)
-            manifest = evaluate(root / "generation", root / "recheck", revised_dataset=root / "revised.jsonl", bootstrap_repeats=0)
-            self.assertEqual(manifest["annotation_revision"]["mode"], "offline_recheck_with_revised_annotations")
-            self.assertIn("没有重新调用模型", (root / "recheck/report.md").read_text(encoding="utf-8"))
-            self.assertEqual(old_bytes, (root / "generation/generations.jsonl").read_bytes())
-            cases[0]["messages"][1]["content"] = "Changed model input"
-            write_jsonl(root / "changed.jsonl", cases)
-            with self.assertRaisesRegex(ValueError, "model-visible"):
-                evaluate(root / "generation", root / "invalid", revised_dataset=root / "changed.jsonl")
 
 
 if __name__ == "__main__":

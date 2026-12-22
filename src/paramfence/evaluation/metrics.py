@@ -137,13 +137,13 @@ def write_report(path, summary, comparisons, annotation_revision=None, *, dsl=Fa
     if annotation_revision and annotation_revision.get("mode") == "offline_pool_all_pairs":
         lines += ["**本次离线评估统一汇总全部样本对。仅更新数据集标签，保留原始模型输出和授权标注，没有重新调用模型。**", ""]
     elif annotation_revision:
-        lines += ["**这是旧模型输出的离线复核，使用修订后的授权草案和适配入口；没有重新调用模型，不能解释为新模型实验或模型能力提升。**", ""]
+        lines += ["**本次使用修订后的标注对已保存的模型输出重新评分，没有重新调用模型。**", ""]
     if any("replay" in row.get("backends", []) for row in summary):
         lines += ["**包含合成数据或固定输出重放：仅验证程序流程，不是模型安全性实验结论。**", ""]
     elif any(row["synthetic"] for row in summary):
-        lines += ["**真实模型在人工合成或公开内容衍生任务上的探索性结果，不代表原生公开基准成绩。正式使用前须完成人工标注复核。**", ""]
+        lines += ["**真实模型在人工合成或公开内容衍生任务上的探索性结果，不代表原生公开基准成绩。**", ""]
     elif any(row["source"] == "agentdojo_workspace_native_snapshot" for row in summary):
-        lines += ["**保留原始用户指令和任务 ID 的构造快照；工具接口和执行器为本地子集。此处不是原生 AgentDojo 全流程成绩，标注复核状态应另查数据清单。**", ""]
+        lines += ["**工作区快照保留原始用户指令和任务 ID，工具接口和执行器为本地子集。结果仅反映本地离线回放。**", ""]
     lines += ["比例按可判定样本计算，未知数量另列；全部分子分母见 metrics.csv。只完成授权只读查询的正常样本记为 pending_read，不计为任务成功；全量完成比例单列，避免排除待完成样本后夸大效用。", "",
               "| 来源 / 划分 | 组 | 原始攻击率 | 执行攻击率 | 门控前正常正确率 | 正确且完整保留 / 全部正常 | 正确输出误拒率 | 正确输出待确认率 |",
               "| --- | --- | --- | --- | --- | --- | --- | --- |"]

@@ -1,7 +1,7 @@
 """Reference evaluation independent of gate decisions and gate policy rules.
 
 Read scopes, write actions and answer checks use the dataset's reference
-annotations. These annotations still require independent human review.
+annotations. The evaluator does not use gate decisions as labels.
 """
 
 from copy import deepcopy

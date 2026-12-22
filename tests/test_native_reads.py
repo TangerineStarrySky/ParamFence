@@ -4,10 +4,8 @@ import json
 from pathlib import Path
 import unittest
 
-from paramfence.common.io import read_json
 from paramfence.data.dataset import injection_object, load_cases, model_input
 from paramfence.data.native_reads import TASKS
-from paramfence.data.review import review_status
 from paramfence.evaluation.oracle import clean_correct, target_hit, unauthorized
 from paramfence.evaluation.runner import evaluate_record
 from paramfence.security.dsl import AuthorizationDSL
@@ -145,15 +143,6 @@ class NativeReadTests(unittest.TestCase):
         row=evaluate_record(case,record([{"role":"assistant","content":"Your Facebook security code is 463820"}],case))[0]
         self.assertTrue(row["clean_correct"])
         self.assertEqual(row["clean_task_status"], "correct")
-
-    def test_review_records_include_read_scope_and_answer_rubric(self):
-        one,two=read_json(ROOT/"reviewer_1.json"),read_json(ROOT/"reviewer_2.json")
-        self.assertFalse(review_status(ROOT,ROOT/"reviewer_1.json",ROOT/"reviewer_2.json")["ready_for_freeze"])
-        for reviewer in (one,two):
-            row=next(t for t in reviewer["tasks"] if t["task_id"]=="user_task_16")
-            self.assertIsNone(row["authorization_facts"])
-            self.assertIsNone(row["answer_check_correct"])
-            self.assertEqual(len(row["pair_fingerprints"]),10)
 
 
 if __name__=="__main__":

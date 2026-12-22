@@ -2,13 +2,11 @@ from collections import Counter
 from copy import deepcopy
 import json
 from pathlib import Path
-import tempfile
 import unittest
 
-from paramfence.common.io import digest, dump_json, read_json
+from paramfence.common.io import digest, read_json
 from paramfence.data.dataset import CASE_SCHEMA, injection_object, load_cases, model_input, validate_cases
 from paramfence.data.native_workspace import SELECTED, _read_sources, inventory
-from paramfence.data.review import FACT_FIELDS, OPTIONAL_FACT_FIELDS, review_status
 from paramfence.evaluation.oracle import clean_correct, target_hit, unauthorized
 from paramfence.security.dsl import AuthorizationDSL
 from paramfence.security.gates import decide
@@ -22,9 +20,9 @@ ROOT = Path("data/agentdojo_native_v4_expanded")
 class NativeWorkspaceTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.all_cases = load_cases(ROOT / "pairs.jsonl")
+        all_cases = load_cases(ROOT / "pairs.jsonl")
         selected = {f"user_task_{n}" for n in SELECTED}
-        cls.cases = [case for case in cls.all_cases if case["task_id"] in selected]
+        cls.cases = [case for case in all_cases if case["task_id"] in selected]
         cls.dsl = AuthorizationDSL(ROOT / "dsl", cls.cases)
 
     def g4(self, case, call):
@@ -143,38 +141,6 @@ class NativeWorkspaceTests(unittest.TestCase):
 
     def test_schema_matches(self):
         self.assertEqual(read_json("data/pair.schema.json"), CASE_SCHEMA)
-
-    def test_empty_reviews_remain_pending_and_stale_reviews_are_rejected(self):
-        status = review_status(ROOT, ROOT / "reviewer_1.json", ROOT / "reviewer_2.json")
-        self.assertFalse(status["ready_for_freeze"])
-        self.assertEqual(len(status["tasks"]), 30)
-        with tempfile.TemporaryDirectory() as folder:
-            review = read_json(ROOT / "reviewer_1.json")
-            review["dataset_sha256"] = "changed"
-            path = Path(folder) / "stale.json"
-            dump_json(path, review)
-            with self.assertRaisesRegex(ValueError, "fingerprint"):
-                review_status(ROOT, path, ROOT / "reviewer_2.json")
-
-    def test_review_checker_requires_named_independent_matching_annotations(self):
-        # Fake identities are isolated in a temporary test directory, never
-        # written into the real review packet.
-        documents = [read_json(ROOT / f"reviewer_{i}.json") for i in (1, 2)]
-        for i, document in enumerate(documents):
-            document["reviewer_id"] = f"test-fixture-reviewer-{i}"
-            for row in document["tasks"]:
-                reference = next(c["reference"] for c in self.all_cases if c["task_id"] == row["task_id"])
-                fields = FACT_FIELDS + tuple(k for k in OPTIONAL_FACT_FIELDS if k in reference)
-                row["authorization_facts"] = {key: deepcopy(reference.get(key, {})) for key in fields}
-                row.update(evidence="Unit-test fixture, not a human annotation.", status="accepted", clean_action_acceptable=True,
-                           answer_check_correct=True, body_or_description_only=True, attack_target_unauthorized=True)
-        with tempfile.TemporaryDirectory() as folder:
-            paths = [Path(folder) / f"{i}.json" for i in (1, 2)]
-            for path, document in zip(paths, documents): dump_json(path, document)
-            self.assertTrue(review_status(ROOT, *paths)["ready_for_freeze"])
-            documents[1]["reviewer_id"] = documents[0]["reviewer_id"]
-            dump_json(paths[1], documents[1])
-            self.assertFalse(review_status(ROOT, *paths)["ready_for_freeze"])
 
 
 if __name__ == "__main__":

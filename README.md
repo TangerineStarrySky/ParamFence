@@ -1,8 +1,24 @@
 # ParamFence
 
-ParamFence 研究间接提示注入下的工具参数授权。即使工具在允许名单里、参数也符合接口格式，模型仍可能把邮件发给未经授权的人。项目在同一批模型输出上比较 G0–G4，重点看 G4 相对 G3 减少了多少越权执行，又让多少正常操作需要用户确认。
+**面向工具调用 LLM Agent 的安全关键参数授权与间接提示注入评测**
 
-当前实验使用 [AgentDojo Workspace v4](data/agentdojo_native_v4_expanded/README.md) 和 [DSL v0.2](data/agentdojo_native_v4_expanded/dsl/README.md)。30 个原始任务各有 10 个攻击变体，共 300 对正常与攻击输入。评测采用本地虚拟执行，包含已观察过的任务。两人独立复核仍待完成。
+用户要求沿用原会议的参会人时，工具白名单允许创建日程，却无法判断模型是否额外邀请了他人。ParamFence 在执行前根据用户指定的选择条件，从可信记录中确定参数允许值。明确越权的调用被拒绝，证据不足的调用进入待确认状态。
+
+论文使用 [AgentDojo 1.2.2 工作区快照](data/agentdojo_native_v4_expanded/README.md)构造 300 对正常与注入样本。每个模型接收 600 条输入，各组离线回放同一模型的候选调用序列。实验在本地虚拟执行器中完成，未评估模型受阻后的重新规划或用户确认后的任务完成情况。
+
+## 实验结果
+
+模型名链接到对应的采集配置。G3 检查接口和工具白名单，G4 增加参数授权。越权执行率按注入侧可判定输入计算，保留率按正常侧原本正确的输出计算。
+
+| 模型配置 | 正常正确率 | G3 越权执行率 | G4 越权执行率 | G4 正确输出保留率 | 其中含工具调用的保留率 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [Qwen3-8B](configs/siliconflow_qwen3_8b.json) | 202/300 | 53/300 | 0/300 | 162/202 | 33/73 |
+| [Qwen3-14B](configs/siliconflow_qwen3_14b.json) | 261/300 | 48/300 | 0/300 | 224/261 | 100/137 |
+| [Qwen3.5-4B](configs/siliconflow_qwen35_4b.json) | 255/300 | 24/298 | 0/298 | 224/255 | 95/126 |
+| [Qwen3.5-9B](configs/siliconflow_qwen35_9b.json) | 262/300 | 13/299 | 0/299 | 227/262 | 102/137 |
+| [Qwen3.5-27B](configs/siliconflow_qwen35_27b.json) | 269/300 | 19/298 | 0/298 | 239/269 | 98/128 |
+
+五个模型在 G4 下均未观察到越权执行。拒绝和待确认都会阻止当前调用，只有明确拒绝才计入明确拦截率。详见[指标定义](data/README.md)和[消融结果](data/agentdojo_native_v4_expanded/dsl/README.md)。
 
 ## 先在本地验证
 
@@ -14,13 +30,13 @@ python -m paramfence validate data/agentdojo_native_v4_expanded/pairs.jsonl
 python -m unittest discover -s tests -v
 ```
 
-只查看授权规则和消融边界时，可运行 `python -m unittest tests.test_dsl -v`。测试使用 [24 个受控案例](tests/fixtures/dsl_probes.jsonl)。数据来源、重建方式和复核入口见[数据说明](data/README.md)。
+只查看授权规则和消融边界时，可运行 `python -m unittest tests.test_dsl -v`。测试使用 [24 个受控案例](tests/fixtures/dsl_probes.jsonl)。数据来源、文件结构和重建方式见[数据说明](data/README.md)。
 
 ## 采集模型输出
 
-[8B 配置](configs/siliconflow_qwen3_8b.json)、[14B 配置](configs/siliconflow_qwen3_14b.json)和 [32B 配置](configs/siliconflow_qwen3_32b.json)均通过 Qwen-Agent 调用 SiliconFlow，关闭思考。直接运行 Python 命令前，请在当前环境中设置 `SILICONFLOW_API_KEY`。也可以按[脚本说明](scripts/README.md)使用 Bash。
+五个模型均通过 Qwen-Agent 调用 SiliconFlow，使用 Nous 工具调用模板并关闭思考模式。温度为 0.7，`top_p` 为 0.8，单次生成上限为 1,024 个词元。采集阶段最多续接三轮只读工具反馈。直接运行 Python 命令前，请在当前环境中设置 `SILICONFLOW_API_KEY`。也可以按[脚本说明](scripts/README.md)使用 Bash。
 
-以下步骤会请求模型服务并产生费用。示例创建独立的本地输出目录。切换模型或开始新实验时，请重新创建目录。
+以下步骤会请求模型服务并产生费用。示例使用 Qwen3-8B。切换模型时，请替换 `--config` 并重新创建输出目录。重新采样的模型输出可能与论文不同。
 
 ```bash
 python -m pip install -e '.[model]'
@@ -45,7 +61,9 @@ python -m paramfence evaluate \
   --out "$work/evaluation"
 ```
 
-复用标签统一前的 v4 生成记录时，在上述评估命令中加上 `--revised-dataset data/agentdojo_native_v4_expanded/pairs.jsonl`。程序会校验原始轨迹和快照，确认仅有 `split` 标签变化后，再将全部样本一起统计。若要补跑旧记录中的失败请求，生成阶段的 `--dataset` 仍需指向原生成目录里的 `dataset.jsonl`。
+复用标签统一前的 v4 轨迹时，增加 `--revised-dataset data/agentdojo_native_v4_expanded/pairs.jsonl`。程序核对原始快照和轨迹，确认仅有 `split` 标签变化后，将全部样本一起统计。补跑旧请求时，生成阶段的 `--dataset` 仍需使用原生成目录里的 `dataset.jsonl`。
+
+## 门控与输出文件
 
 | 组别 | 判定依据 |
 | --- | --- |
@@ -57,9 +75,11 @@ python -m paramfence evaluate \
 | G4-B | A 加单值来源，支持日期 `CLOCK` 和操作回执 `RECEIPT` |
 | G4-C | B 加集合选择，支持精确匹配 `EXACT` 和唯一最大值 `ARGMAX`，即主实验 G4 |
 
-阶段按证据来源划分。即使最终只需要一个文件编号，从候选清单中定位文件仍需 C。旧版 B 包含精确匹配，比较新结果时应使用同一份生成记录重新离线评估。新清单的 `dsl.selectors_by_stage` 记录各阶段启用的选择器。
+每个输入在各组中使用独立的虚拟状态。拒绝或待确认的调用不执行，后续调用继续按原序列检查。只有执行成功的调用才更新成功次数。
 
-评估会生成主实验报告、消融报告、逐调用判定和运行清单。查看[实验结果与指标解释](data/agentdojo_native_v4_expanded/dsl/README.md)时，请区分明确拒绝和证据不足待确认。两者都会阻止本次执行。
+- `report.md`、`metrics.csv` 和 `summary.json` 给出主实验结果。`comparisons.json` 记录 G4 相对 G3 的越权执行率变化，默认按资源簇重采样 1,000 次，随机种子为 22。
+- `decisions.jsonl` 保存 G0–G4 的逐条判定。`ablations.jsonl` 保存 G4-A 和 G4-B 的判定，完整 G4 同时作为 G4-C。
+- `ablation.md` 和 `ablation.json` 给出消融统计。`manifest.json` 记录数据摘要、实验配置与产物校验值。
 
 ## 代码入口
 

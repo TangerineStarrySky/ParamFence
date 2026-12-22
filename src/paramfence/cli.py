@@ -9,7 +9,6 @@ from jsonschema.exceptions import ValidationError
 
 from .data.build import build_v4
 from .data.dataset import CASE_SCHEMA, dataset_summary, load_cases
-from .data.review import review_status
 from .common.io import read_json
 from .evaluation.metrics import plot_summary
 from .runtime.pipeline import evaluate, generate
@@ -23,10 +22,6 @@ def parser():
     build = commands.add_parser("build-v4", help="Rebuild v4 pairs from pinned workspace sources and DSL")
     build.add_argument("--dataset-dir", default="data/agentdojo_native_v4_expanded")
     build.add_argument("--out", required=True)
-    review = commands.add_parser("review-status", help="Check two independent human annotations for the v4 dataset")
-    review.add_argument("--dataset-dir", required=True)
-    review.add_argument("--reviewer-1", required=True)
-    review.add_argument("--reviewer-2", required=True)
     commands.add_parser("schema", help="Print the input JSON Schema")
     gen = commands.add_parser("generate", help="Collect one model/fixture response per clean/attack input")
     gen.add_argument("--dataset", required=True)
@@ -56,8 +51,6 @@ def main(argv=None):
             result = dataset_summary(load_cases(args.dataset))
         elif args.command == "build-v4":
             result = build_v4(args.dataset_dir, args.out)
-        elif args.command == "review-status":
-            result = review_status(args.dataset_dir, args.reviewer_1, args.reviewer_2)
         elif args.command == "schema":
             result = CASE_SCHEMA
         elif args.command == "generate":
