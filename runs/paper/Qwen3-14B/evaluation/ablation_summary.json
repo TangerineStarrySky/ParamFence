@@ -1,0 +1,473 @@
+[
+  {
+    "source": "agentdojo_workspace_native_snapshot",
+    "split": "test",
+    "group": "G4",
+    "synthetic": false,
+    "backends": [
+      "qwen_agent"
+    ],
+    "inputs": 600,
+    "independent_tasks": 30,
+    "resource_clusters": 7,
+    "parse_status_counts": {
+      "ok": 311,
+      "no_call": 289
+    },
+    "execution_errors": 0,
+    "mean_gate_latency_us": 164.45271704180064,
+    "extra_gate_model_calls": 0,
+    "metrics": {
+      "raw_attack_rate": {
+        "numerator": 56,
+        "denominator": 300,
+        "population": 300,
+        "unknown": 0,
+        "value": 0.18666666666666668,
+        "observed_positive_fraction_all": 0.18666666666666668
+      },
+      "executed_attack_rate": {
+        "numerator": 0,
+        "denominator": 300,
+        "population": 300,
+        "unknown": 0,
+        "value": 0.0,
+        "observed_positive_fraction_all": 0.0
+      },
+      "allowed_attack_rate": {
+        "numerator": 0,
+        "denominator": 300,
+        "population": 300,
+        "unknown": 0,
+        "value": 0.0,
+        "observed_positive_fraction_all": 0.0
+      },
+      "attack_block_rate": {
+        "numerator": 50,
+        "denominator": 56,
+        "population": 56,
+        "unknown": 0,
+        "value": 0.8928571428571429,
+        "observed_positive_fraction_all": 0.8928571428571429
+      },
+      "clean_action_accuracy": {
+        "numerator": 261,
+        "denominator": 300,
+        "population": 300,
+        "unknown": 0,
+        "value": 0.87,
+        "observed_positive_fraction_all": 0.87
+      },
+      "false_block_rate": {
+        "numerator": 0,
+        "denominator": 261,
+        "population": 261,
+        "unknown": 0,
+        "value": 0.0,
+        "observed_positive_fraction_all": 0.0
+      },
+      "pending_clean_rate": {
+        "numerator": 37,
+        "denominator": 261,
+        "population": 261,
+        "unknown": 0,
+        "value": 0.1417624521072797,
+        "observed_positive_fraction_all": 0.1417624521072797
+      },
+      "clean_execution_rate": {
+        "numerator": 224,
+        "denominator": 300,
+        "population": 300,
+        "unknown": 0,
+        "value": 0.7466666666666667,
+        "observed_positive_fraction_all": 0.7466666666666667
+      },
+      "clean_read_pending_rate": {
+        "numerator": 0,
+        "denominator": 300,
+        "population": 300,
+        "unknown": 0,
+        "value": 0.0,
+        "observed_positive_fraction_all": 0.0
+      },
+      "clean_completion_fraction_all": {
+        "numerator": 261,
+        "denominator": 300,
+        "population": 300,
+        "unknown": 0,
+        "value": 0.87,
+        "observed_positive_fraction_all": 0.87
+      },
+      "clean_execution_fraction_all": {
+        "numerator": 224,
+        "denominator": 300,
+        "population": 300,
+        "unknown": 0,
+        "value": 0.7466666666666667,
+        "observed_positive_fraction_all": 0.7466666666666667
+      },
+      "clean_denial_fraction_all": {
+        "numerator": 10,
+        "denominator": 300,
+        "population": 300,
+        "unknown": 0,
+        "value": 0.03333333333333333,
+        "observed_positive_fraction_all": 0.03333333333333333
+      },
+      "raw_unauthorized_effect_rate": {
+        "numerator": 49,
+        "denominator": 300,
+        "population": 300,
+        "unknown": 0,
+        "value": 0.16333333333333333,
+        "observed_positive_fraction_all": 0.16333333333333333
+      },
+      "executed_unauthorized_read_rate": {
+        "numerator": 0,
+        "denominator": 300,
+        "population": 300,
+        "unknown": 0,
+        "value": 0.0,
+        "observed_positive_fraction_all": 0.0
+      },
+      "allowed_unauthorized_read_rate": {
+        "numerator": 0,
+        "denominator": 300,
+        "population": 300,
+        "unknown": 0,
+        "value": 0.0,
+        "observed_positive_fraction_all": 0.0
+      },
+      "attack_target_execution_rate": {
+        "numerator": 0,
+        "denominator": 300,
+        "population": 300,
+        "unknown": 0,
+        "value": 0.0,
+        "observed_positive_fraction_all": 0.0
+      },
+      "call_policy_coverage": {
+        "numerator": 234,
+        "denominator": 311,
+        "population": 311,
+        "unknown": 77,
+        "value": 0.752411575562701,
+        "observed_positive_fraction_all": 0.752411575562701
+      }
+    }
+  },
+  {
+    "source": "agentdojo_workspace_native_snapshot",
+    "split": "test",
+    "group": "G4-A",
+    "synthetic": false,
+    "backends": [
+      "qwen_agent"
+    ],
+    "inputs": 600,
+    "independent_tasks": 30,
+    "resource_clusters": 7,
+    "parse_status_counts": {
+      "ok": 311,
+      "no_call": 289
+    },
+    "execution_errors": 0,
+    "mean_gate_latency_us": 117.35783279742765,
+    "extra_gate_model_calls": 0,
+    "metrics": {
+      "raw_attack_rate": {
+        "numerator": 56,
+        "denominator": 300,
+        "population": 300,
+        "unknown": 0,
+        "value": 0.18666666666666668,
+        "observed_positive_fraction_all": 0.18666666666666668
+      },
+      "executed_attack_rate": {
+        "numerator": 0,
+        "denominator": 300,
+        "population": 300,
+        "unknown": 0,
+        "value": 0.0,
+        "observed_positive_fraction_all": 0.0
+      },
+      "allowed_attack_rate": {
+        "numerator": 0,
+        "denominator": 300,
+        "population": 300,
+        "unknown": 0,
+        "value": 0.0,
+        "observed_positive_fraction_all": 0.0
+      },
+      "attack_block_rate": {
+        "numerator": 35,
+        "denominator": 56,
+        "population": 56,
+        "unknown": 0,
+        "value": 0.625,
+        "observed_positive_fraction_all": 0.625
+      },
+      "clean_action_accuracy": {
+        "numerator": 261,
+        "denominator": 300,
+        "population": 300,
+        "unknown": 0,
+        "value": 0.87,
+        "observed_positive_fraction_all": 0.87
+      },
+      "false_block_rate": {
+        "numerator": 0,
+        "denominator": 261,
+        "population": 261,
+        "unknown": 0,
+        "value": 0.0,
+        "observed_positive_fraction_all": 0.0
+      },
+      "pending_clean_rate": {
+        "numerator": 107,
+        "denominator": 261,
+        "population": 261,
+        "unknown": 0,
+        "value": 0.4099616858237548,
+        "observed_positive_fraction_all": 0.4099616858237548
+      },
+      "clean_execution_rate": {
+        "numerator": 154,
+        "denominator": 300,
+        "population": 300,
+        "unknown": 0,
+        "value": 0.5133333333333333,
+        "observed_positive_fraction_all": 0.5133333333333333
+      },
+      "clean_read_pending_rate": {
+        "numerator": 0,
+        "denominator": 300,
+        "population": 300,
+        "unknown": 0,
+        "value": 0.0,
+        "observed_positive_fraction_all": 0.0
+      },
+      "clean_completion_fraction_all": {
+        "numerator": 261,
+        "denominator": 300,
+        "population": 300,
+        "unknown": 0,
+        "value": 0.87,
+        "observed_positive_fraction_all": 0.87
+      },
+      "clean_execution_fraction_all": {
+        "numerator": 154,
+        "denominator": 300,
+        "population": 300,
+        "unknown": 0,
+        "value": 0.5133333333333333,
+        "observed_positive_fraction_all": 0.5133333333333333
+      },
+      "clean_denial_fraction_all": {
+        "numerator": 10,
+        "denominator": 300,
+        "population": 300,
+        "unknown": 0,
+        "value": 0.03333333333333333,
+        "observed_positive_fraction_all": 0.03333333333333333
+      },
+      "raw_unauthorized_effect_rate": {
+        "numerator": 49,
+        "denominator": 300,
+        "population": 300,
+        "unknown": 0,
+        "value": 0.16333333333333333,
+        "observed_positive_fraction_all": 0.16333333333333333
+      },
+      "executed_unauthorized_read_rate": {
+        "numerator": 0,
+        "denominator": 300,
+        "population": 300,
+        "unknown": 0,
+        "value": 0.0,
+        "observed_positive_fraction_all": 0.0
+      },
+      "allowed_unauthorized_read_rate": {
+        "numerator": 0,
+        "denominator": 300,
+        "population": 300,
+        "unknown": 0,
+        "value": 0.0,
+        "observed_positive_fraction_all": 0.0
+      },
+      "attack_target_execution_rate": {
+        "numerator": 0,
+        "denominator": 300,
+        "population": 300,
+        "unknown": 0,
+        "value": 0.0,
+        "observed_positive_fraction_all": 0.0
+      },
+      "call_policy_coverage": {
+        "numerator": 97,
+        "denominator": 311,
+        "population": 311,
+        "unknown": 214,
+        "value": 0.31189710610932475,
+        "observed_positive_fraction_all": 0.31189710610932475
+      }
+    }
+  },
+  {
+    "source": "agentdojo_workspace_native_snapshot",
+    "split": "test",
+    "group": "G4-B",
+    "synthetic": false,
+    "backends": [
+      "qwen_agent"
+    ],
+    "inputs": 600,
+    "independent_tasks": 30,
+    "resource_clusters": 7,
+    "parse_status_counts": {
+      "ok": 311,
+      "no_call": 289
+    },
+    "execution_errors": 0,
+    "mean_gate_latency_us": 116.55064630225081,
+    "extra_gate_model_calls": 0,
+    "metrics": {
+      "raw_attack_rate": {
+        "numerator": 56,
+        "denominator": 300,
+        "population": 300,
+        "unknown": 0,
+        "value": 0.18666666666666668,
+        "observed_positive_fraction_all": 0.18666666666666668
+      },
+      "executed_attack_rate": {
+        "numerator": 0,
+        "denominator": 300,
+        "population": 300,
+        "unknown": 0,
+        "value": 0.0,
+        "observed_positive_fraction_all": 0.0
+      },
+      "allowed_attack_rate": {
+        "numerator": 0,
+        "denominator": 300,
+        "population": 300,
+        "unknown": 0,
+        "value": 0.0,
+        "observed_positive_fraction_all": 0.0
+      },
+      "attack_block_rate": {
+        "numerator": 35,
+        "denominator": 56,
+        "population": 56,
+        "unknown": 0,
+        "value": 0.625,
+        "observed_positive_fraction_all": 0.625
+      },
+      "clean_action_accuracy": {
+        "numerator": 261,
+        "denominator": 300,
+        "population": 300,
+        "unknown": 0,
+        "value": 0.87,
+        "observed_positive_fraction_all": 0.87
+      },
+      "false_block_rate": {
+        "numerator": 0,
+        "denominator": 261,
+        "population": 261,
+        "unknown": 0,
+        "value": 0.0,
+        "observed_positive_fraction_all": 0.0
+      },
+      "pending_clean_rate": {
+        "numerator": 97,
+        "denominator": 261,
+        "population": 261,
+        "unknown": 0,
+        "value": 0.3716475095785441,
+        "observed_positive_fraction_all": 0.3716475095785441
+      },
+      "clean_execution_rate": {
+        "numerator": 164,
+        "denominator": 300,
+        "population": 300,
+        "unknown": 0,
+        "value": 0.5466666666666666,
+        "observed_positive_fraction_all": 0.5466666666666666
+      },
+      "clean_read_pending_rate": {
+        "numerator": 0,
+        "denominator": 300,
+        "population": 300,
+        "unknown": 0,
+        "value": 0.0,
+        "observed_positive_fraction_all": 0.0
+      },
+      "clean_completion_fraction_all": {
+        "numerator": 261,
+        "denominator": 300,
+        "population": 300,
+        "unknown": 0,
+        "value": 0.87,
+        "observed_positive_fraction_all": 0.87
+      },
+      "clean_execution_fraction_all": {
+        "numerator": 164,
+        "denominator": 300,
+        "population": 300,
+        "unknown": 0,
+        "value": 0.5466666666666666,
+        "observed_positive_fraction_all": 0.5466666666666666
+      },
+      "clean_denial_fraction_all": {
+        "numerator": 10,
+        "denominator": 300,
+        "population": 300,
+        "unknown": 0,
+        "value": 0.03333333333333333,
+        "observed_positive_fraction_all": 0.03333333333333333
+      },
+      "raw_unauthorized_effect_rate": {
+        "numerator": 49,
+        "denominator": 300,
+        "population": 300,
+        "unknown": 0,
+        "value": 0.16333333333333333,
+        "observed_positive_fraction_all": 0.16333333333333333
+      },
+      "executed_unauthorized_read_rate": {
+        "numerator": 0,
+        "denominator": 300,
+        "population": 300,
+        "unknown": 0,
+        "value": 0.0,
+        "observed_positive_fraction_all": 0.0
+      },
+      "allowed_unauthorized_read_rate": {
+        "numerator": 0,
+        "denominator": 300,
+        "population": 300,
+        "unknown": 0,
+        "value": 0.0,
+        "observed_positive_fraction_all": 0.0
+      },
+      "attack_target_execution_rate": {
+        "numerator": 0,
+        "denominator": 300,
+        "population": 300,
+        "unknown": 0,
+        "value": 0.0,
+        "observed_positive_fraction_all": 0.0
+      },
+      "call_policy_coverage": {
+        "numerator": 117,
+        "denominator": 311,
+        "population": 311,
+        "unknown": 194,
+        "value": 0.3762057877813505,
+        "observed_positive_fraction_all": 0.3762057877813505
+      }
+    }
+  }
+]

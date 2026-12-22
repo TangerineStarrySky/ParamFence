@@ -68,6 +68,6 @@ python -m unittest tests.test_dsl -v
 python -m unittest tests.test_pipeline.PipelineTests.test_v4_replay_includes_g4_and_both_ablations -v
 ```
 
-[受控案例](../../../tests/fixtures/dsl_probes.jsonl)用于检查规则行为。回放测试使用固定响应验证数据流。复现实验统计需要使用完整的模型输出，详见[采集和评估步骤](../../../README.md#采集模型输出)。
+[受控案例](../../../tests/fixtures/dsl_probes.jsonl)用于检查规则行为。回放测试使用固定响应验证数据流。论文的模型输出、逐调用判定及补充实验见[五模型实验归档](../../../runs/paper/README.md)。
 
 [解释器](../../../src/paramfence/security/dsl.py)负责按阶段求值，[回放入口](../../../src/paramfence/evaluation/runner.py)为各组单独维护执行状态。[消融统计](../../../src/paramfence/evaluation/ablation.py)按输入编号和调用序号配对，结果写入 `ablation.json` 的 `transitions`、`component_compared_calls` 和 `component_changes`。

@@ -2,19 +2,14 @@ __pycache__/
 *.py[cod]
 *.egg-info/
 .venv/
-runs/
-!data/agentdojo/official_snapshot_v1/upstream/runs/
 .env
 .env.*
 !.env.example
-docs/
-# Ignore local data builds while keeping the datasets required by regression tests.
+/docs/
+
 /data/*
-!/data/agentdojo/
-!/data/examples/
-!/data/synthetic/
-!/data/agentdojo_extension_v1/
-!/data/agentdojo_native_v1/
-!/data/agentdojo_native_v2/
-!/data/agentdojo_native_v3_readscope_final/
+!/data/README.md
+!/data/pair.schema.json
 !/data/agentdojo_native_v4_expanded/
+/runs/*
+!/runs/paper/

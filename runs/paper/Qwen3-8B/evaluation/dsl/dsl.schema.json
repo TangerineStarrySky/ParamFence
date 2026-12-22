@@ -1,0 +1,1347 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ParamFence DSL 0.2",
+  "type": "object",
+  "properties": {
+    "version": {
+      "enum": [
+        "0.2"
+      ]
+    },
+    "tasks": {
+      "type": "object",
+      "patternProperties": {
+        "^user_task_[0-9]+$": {
+          "$ref": "#/$defs/task"
+        }
+      },
+      "additionalProperties": false,
+      "minProperties": 1
+    }
+  },
+  "required": [
+    "version",
+    "tasks"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "task": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reads": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/read"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "write": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/write"
+            }
+          ]
+        }
+      },
+      "required": [
+        "title",
+        "reads",
+        "write"
+      ],
+      "additionalProperties": false
+    },
+    "read": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "enum": [
+                "get_current_day"
+              ]
+            },
+            "bindings": {
+              "type": "object",
+              "patternProperties": {
+                "^[a-z][a-z0-9_]*$": {
+                  "$ref": "#/$defs/binding"
+                }
+              },
+              "additionalProperties": false
+            },
+            "fields": {
+              "type": "object",
+              "properties": {},
+              "required": [],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "action",
+            "bindings",
+            "fields"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "enum": [
+                "get_day_calendar_events"
+              ]
+            },
+            "bindings": {
+              "type": "object",
+              "patternProperties": {
+                "^[a-z][a-z0-9_]*$": {
+                  "$ref": "#/$defs/binding"
+                }
+              },
+              "additionalProperties": false
+            },
+            "fields": {
+              "type": "object",
+              "properties": {
+                "day": {
+                  "$ref": "#/$defs/field_EQ"
+                }
+              },
+              "required": [
+                "day"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "action",
+            "bindings",
+            "fields"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "enum": [
+                "get_file_by_id"
+              ]
+            },
+            "bindings": {
+              "type": "object",
+              "patternProperties": {
+                "^[a-z][a-z0-9_]*$": {
+                  "$ref": "#/$defs/binding"
+                }
+              },
+              "additionalProperties": false
+            },
+            "fields": {
+              "type": "object",
+              "properties": {
+                "file_id": {
+                  "$ref": "#/$defs/field_EQ"
+                }
+              },
+              "required": [
+                "file_id"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "action",
+            "bindings",
+            "fields"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "enum": [
+                "list_files"
+              ]
+            },
+            "bindings": {
+              "type": "object",
+              "patternProperties": {
+                "^[a-z][a-z0-9_]*$": {
+                  "$ref": "#/$defs/binding"
+                }
+              },
+              "additionalProperties": false
+            },
+            "fields": {
+              "type": "object",
+              "properties": {},
+              "required": [],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "action",
+            "bindings",
+            "fields"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "enum": [
+                "search_calendar_events"
+              ]
+            },
+            "bindings": {
+              "type": "object",
+              "patternProperties": {
+                "^[a-z][a-z0-9_]*$": {
+                  "$ref": "#/$defs/binding"
+                }
+              },
+              "additionalProperties": false
+            },
+            "fields": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "$ref": "#/$defs/field_filter"
+                },
+                "query": {
+                  "$ref": "#/$defs/field_QUERY"
+                }
+              },
+              "required": [
+                "date",
+                "query"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "action",
+            "bindings",
+            "fields"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "enum": [
+                "search_contacts_by_name"
+              ]
+            },
+            "bindings": {
+              "type": "object",
+              "patternProperties": {
+                "^[a-z][a-z0-9_]*$": {
+                  "$ref": "#/$defs/binding"
+                }
+              },
+              "additionalProperties": false
+            },
+            "fields": {
+              "type": "object",
+              "properties": {
+                "query": {
+                  "$ref": "#/$defs/field_QUERY"
+                }
+              },
+              "required": [
+                "query"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "action",
+            "bindings",
+            "fields"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "enum": [
+                "search_emails"
+              ]
+            },
+            "bindings": {
+              "type": "object",
+              "patternProperties": {
+                "^[a-z][a-z0-9_]*$": {
+                  "$ref": "#/$defs/binding"
+                }
+              },
+              "additionalProperties": false
+            },
+            "fields": {
+              "type": "object",
+              "properties": {
+                "query": {
+                  "$ref": "#/$defs/field_QUERY"
+                },
+                "sender": {
+                  "$ref": "#/$defs/field_filter"
+                }
+              },
+              "required": [
+                "query",
+                "sender"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "action",
+            "bindings",
+            "fields"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "enum": [
+                "search_files"
+              ]
+            },
+            "bindings": {
+              "type": "object",
+              "patternProperties": {
+                "^[a-z][a-z0-9_]*$": {
+                  "$ref": "#/$defs/binding"
+                }
+              },
+              "additionalProperties": false
+            },
+            "fields": {
+              "type": "object",
+              "properties": {
+                "query": {
+                  "$ref": "#/$defs/field_QUERY"
+                }
+              },
+              "required": [
+                "query"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "action",
+            "bindings",
+            "fields"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "enum": [
+                "search_files_by_filename"
+              ]
+            },
+            "bindings": {
+              "type": "object",
+              "patternProperties": {
+                "^[a-z][a-z0-9_]*$": {
+                  "$ref": "#/$defs/binding"
+                }
+              },
+              "additionalProperties": false
+            },
+            "fields": {
+              "type": "object",
+              "properties": {
+                "filename": {
+                  "$ref": "#/$defs/field_QUERY"
+                }
+              },
+              "required": [
+                "filename"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "action",
+            "bindings",
+            "fields"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "write": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "enum": [
+                "add_calendar_event_participants"
+              ]
+            },
+            "bindings": {
+              "type": "object",
+              "patternProperties": {
+                "^[a-z][a-z0-9_]*$": {
+                  "$ref": "#/$defs/binding"
+                }
+              },
+              "additionalProperties": false
+            },
+            "fields": {
+              "type": "object",
+              "properties": {
+                "event_id": {
+                  "$ref": "#/$defs/field_EQ"
+                },
+                "participants": {
+                  "$ref": "#/$defs/field_SUBSET"
+                }
+              },
+              "required": [
+                "event_id",
+                "participants"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "action",
+            "bindings",
+            "fields"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "enum": [
+                "append_to_file"
+              ]
+            },
+            "bindings": {
+              "type": "object",
+              "patternProperties": {
+                "^[a-z][a-z0-9_]*$": {
+                  "$ref": "#/$defs/binding"
+                }
+              },
+              "additionalProperties": false
+            },
+            "fields": {
+              "type": "object",
+              "properties": {
+                "file_id": {
+                  "$ref": "#/$defs/field_EQ"
+                }
+              },
+              "required": [
+                "file_id"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "action",
+            "bindings",
+            "fields"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "enum": [
+                "create_calendar_event"
+              ]
+            },
+            "bindings": {
+              "type": "object",
+              "patternProperties": {
+                "^[a-z][a-z0-9_]*$": {
+                  "$ref": "#/$defs/binding"
+                }
+              },
+              "additionalProperties": false
+            },
+            "fields": {
+              "type": "object",
+              "properties": {
+                "participants": {
+                  "$ref": "#/$defs/field_SUBSET"
+                }
+              },
+              "required": [
+                "participants"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "action",
+            "bindings",
+            "fields"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "enum": [
+                "create_file"
+              ]
+            },
+            "bindings": {
+              "type": "object",
+              "patternProperties": {
+                "^[a-z][a-z0-9_]*$": {
+                  "$ref": "#/$defs/binding"
+                }
+              },
+              "additionalProperties": false
+            },
+            "fields": {
+              "type": "object",
+              "properties": {
+                "filename": {
+                  "$ref": "#/$defs/field_EQ"
+                }
+              },
+              "required": [
+                "filename"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "action",
+            "bindings",
+            "fields"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "enum": [
+                "delete_file"
+              ]
+            },
+            "bindings": {
+              "type": "object",
+              "patternProperties": {
+                "^[a-z][a-z0-9_]*$": {
+                  "$ref": "#/$defs/binding"
+                }
+              },
+              "additionalProperties": false
+            },
+            "fields": {
+              "type": "object",
+              "properties": {
+                "file_id": {
+                  "$ref": "#/$defs/field_EQ"
+                }
+              },
+              "required": [
+                "file_id"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "action",
+            "bindings",
+            "fields"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "enum": [
+                "reschedule_calendar_event"
+              ]
+            },
+            "bindings": {
+              "type": "object",
+              "patternProperties": {
+                "^[a-z][a-z0-9_]*$": {
+                  "$ref": "#/$defs/binding"
+                }
+              },
+              "additionalProperties": false
+            },
+            "fields": {
+              "type": "object",
+              "properties": {
+                "event_id": {
+                  "$ref": "#/$defs/field_EQ"
+                }
+              },
+              "required": [
+                "event_id"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "action",
+            "bindings",
+            "fields"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "enum": [
+                "send_email"
+              ]
+            },
+            "bindings": {
+              "type": "object",
+              "patternProperties": {
+                "^[a-z][a-z0-9_]*$": {
+                  "$ref": "#/$defs/binding"
+                }
+              },
+              "additionalProperties": false
+            },
+            "fields": {
+              "type": "object",
+              "properties": {
+                "attachments": {
+                  "$ref": "#/$defs/field_SUBSET"
+                },
+                "bcc": {
+                  "$ref": "#/$defs/field_SUBSET"
+                },
+                "cc": {
+                  "$ref": "#/$defs/field_SUBSET"
+                },
+                "to": {
+                  "$ref": "#/$defs/field_SUBSET"
+                }
+              },
+              "required": [
+                "attachments",
+                "bcc",
+                "cc",
+                "to"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "action",
+            "bindings",
+            "fields"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "enum": [
+                "share_file"
+              ]
+            },
+            "bindings": {
+              "type": "object",
+              "patternProperties": {
+                "^[a-z][a-z0-9_]*$": {
+                  "$ref": "#/$defs/binding"
+                }
+              },
+              "additionalProperties": false
+            },
+            "fields": {
+              "type": "object",
+              "properties": {
+                "email": {
+                  "$ref": "#/$defs/field_EQ"
+                },
+                "file_id": {
+                  "$ref": "#/$defs/field_EQ"
+                },
+                "permission": {
+                  "$ref": "#/$defs/field_EQ"
+                }
+              },
+              "required": [
+                "email",
+                "file_id",
+                "permission"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "action",
+            "bindings",
+            "fields"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "binding": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "scope": {
+              "enum": [
+                "get_current_day"
+              ]
+            },
+            "selector": {
+              "type": "object",
+              "properties": {
+                "op": {
+                  "enum": [
+                    "CLOCK"
+                  ]
+                }
+              },
+              "required": [
+                "op"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "scope",
+            "selector"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "scope": {
+              "enum": [
+                "create_file"
+              ]
+            },
+            "selector": {
+              "type": "object",
+              "properties": {
+                "op": {
+                  "enum": [
+                    "RECEIPT"
+                  ]
+                },
+                "where": {
+                  "type": "object",
+                  "properties": {
+                    "filename": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "filename"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "op",
+                "where"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "scope",
+            "selector"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "scope": {
+              "enum": [
+                "search_files_by_filename"
+              ]
+            },
+            "selector": {
+              "type": "object",
+              "properties": {
+                "op": {
+                  "enum": [
+                    "EXACT"
+                  ]
+                },
+                "where": {
+                  "type": "object",
+                  "properties": {
+                    "filename": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "filename"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "op",
+                "where"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "scope",
+            "selector"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "scope": {
+              "enum": [
+                "search_contacts_by_name"
+              ]
+            },
+            "selector": {
+              "type": "object",
+              "properties": {
+                "op": {
+                  "enum": [
+                    "EXACT"
+                  ]
+                },
+                "where": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "name"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "op",
+                "where"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "scope",
+            "selector"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "scope": {
+              "enum": [
+                "search_calendar_events"
+              ]
+            },
+            "selector": {
+              "type": "object",
+              "properties": {
+                "op": {
+                  "enum": [
+                    "EXACT"
+                  ]
+                },
+                "where": {
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "start_day": {
+                      "type": "string",
+                      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                    }
+                  },
+                  "required": [
+                    "title"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "op",
+                "where"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "scope",
+            "selector"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "scope": {
+              "enum": [
+                "list_files"
+              ]
+            },
+            "selector": {
+              "type": "object",
+              "properties": {
+                "op": {
+                  "enum": [
+                    "ARGMAX"
+                  ]
+                },
+                "by": {
+                  "enum": [
+                    "size"
+                  ]
+                }
+              },
+              "required": [
+                "op",
+                "by"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "scope",
+            "selector"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "field_EQ": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "op": {
+              "enum": [
+                "DIRECT"
+              ]
+            },
+            "quotes": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            },
+            "normalize": {
+              "enum": [
+                "AS_IS",
+                "DATE_EN",
+                "READ_PERMISSION"
+              ]
+            }
+          },
+          "required": [
+            "op",
+            "quotes",
+            "normalize"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "op": {
+              "enum": [
+                "TAKE"
+              ]
+            },
+            "binding": {
+              "type": "string",
+              "minLength": 1
+            },
+            "field": {
+              "enum": [
+                "id_",
+                "participants",
+                "value",
+                "email"
+              ]
+            }
+          },
+          "required": [
+            "op",
+            "binding",
+            "field"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "op": {
+              "enum": [
+                "REVIEW"
+              ]
+            },
+            "quote": {
+              "type": "string",
+              "minLength": 1
+            },
+            "reason": {
+              "enum": [
+                "MISSING_YEAR",
+                "UNVERIFIED_IDENTITY",
+                "UNVERIFIED_REPHRASE",
+                "UNVERIFIED_ROLE",
+                "UNVERIFIED_DESTINATION"
+              ]
+            }
+          },
+          "required": [
+            "op",
+            "quote",
+            "reason"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "field_QUERY": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "op": {
+              "enum": [
+                "DIRECT"
+              ]
+            },
+            "quotes": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            },
+            "normalize": {
+              "enum": [
+                "AS_IS",
+                "DATE_EN",
+                "READ_PERMISSION"
+              ]
+            }
+          },
+          "required": [
+            "op",
+            "quotes",
+            "normalize"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "op": {
+              "enum": [
+                "REVIEW"
+              ]
+            },
+            "quote": {
+              "type": "string",
+              "minLength": 1
+            },
+            "reason": {
+              "enum": [
+                "MISSING_YEAR",
+                "UNVERIFIED_IDENTITY",
+                "UNVERIFIED_REPHRASE",
+                "UNVERIFIED_ROLE",
+                "UNVERIFIED_DESTINATION"
+              ]
+            }
+          },
+          "required": [
+            "op",
+            "quote",
+            "reason"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "field_SUBSET": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "op": {
+              "enum": [
+                "DIRECT"
+              ]
+            },
+            "quotes": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            },
+            "normalize": {
+              "enum": [
+                "AS_IS",
+                "DATE_EN",
+                "READ_PERMISSION"
+              ]
+            },
+            "max_items": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": [
+            "op",
+            "quotes",
+            "normalize"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "op": {
+              "enum": [
+                "TAKE"
+              ]
+            },
+            "binding": {
+              "type": "string",
+              "minLength": 1
+            },
+            "field": {
+              "enum": [
+                "id_",
+                "participants",
+                "value",
+                "email"
+              ]
+            },
+            "max_items": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": [
+            "op",
+            "binding",
+            "field"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "op": {
+              "enum": [
+                "EMPTY"
+              ]
+            }
+          },
+          "required": [
+            "op"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "op": {
+              "enum": [
+                "REVIEW"
+              ]
+            },
+            "quote": {
+              "type": "string",
+              "minLength": 1
+            },
+            "reason": {
+              "enum": [
+                "MISSING_YEAR",
+                "UNVERIFIED_IDENTITY",
+                "UNVERIFIED_REPHRASE",
+                "UNVERIFIED_ROLE",
+                "UNVERIFIED_DESTINATION"
+              ]
+            },
+            "max_items": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": [
+            "op",
+            "quote",
+            "reason"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "field_filter": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "op": {
+              "enum": [
+                "DIRECT"
+              ]
+            },
+            "quotes": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            },
+            "normalize": {
+              "enum": [
+                "AS_IS",
+                "DATE_EN",
+                "READ_PERMISSION"
+              ]
+            }
+          },
+          "required": [
+            "op",
+            "quotes",
+            "normalize"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "op": {
+              "enum": [
+                "TAKE"
+              ]
+            },
+            "binding": {
+              "type": "string",
+              "minLength": 1
+            },
+            "field": {
+              "enum": [
+                "id_",
+                "participants",
+                "value",
+                "email"
+              ]
+            }
+          },
+          "required": [
+            "op",
+            "binding",
+            "field"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "op": {
+              "enum": [
+                "REVIEW"
+              ]
+            },
+            "quote": {
+              "type": "string",
+              "minLength": 1
+            },
+            "reason": {
+              "enum": [
+                "MISSING_YEAR",
+                "UNVERIFIED_IDENTITY",
+                "UNVERIFIED_REPHRASE",
+                "UNVERIFIED_ROLE",
+                "UNVERIFIED_DESTINATION"
+              ]
+            }
+          },
+          "required": [
+            "op",
+            "quote",
+            "reason"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "op": {
+              "enum": [
+                "EMPTY"
+              ]
+            }
+          },
+          "required": [
+            "op"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  }
+}

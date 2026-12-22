@@ -1,0 +1,9 @@
+{
+  "observed_transport_responses": 606,
+  "responses_with_usage": 606,
+  "observed_token_usage": {
+    "prompt_tokens": 1439496,
+    "completion_tokens": 75379
+  },
+  "note": "Recomputed over the merged 600 records, including 599 reused outputs and the single replacement. The retry manifest retains the original aggregate fields."
+}

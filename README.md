@@ -8,6 +8,8 @@
 
 ## 实验结果
 
+论文的[五模型实验归档](runs/paper/README.md)包含 [3,000 条回复与逐条结果](runs/paper/responses.csv)、[各组指标](runs/paper/results.csv)、原始轨迹和消融明细。安装下方数据依赖后即可[离线回放](runs/paper/README.md#离线回放)，无需模型密钥。
+
 模型名链接到对应的采集配置。G3 检查接口和工具白名单，G4 增加参数授权。越权执行率按注入侧可判定输入计算，保留率按正常侧原本正确的输出计算。
 
 | 模型配置 | 正常正确率 | G3 越权执行率 | G4 越权执行率 | G4 正确输出保留率 | 其中含工具调用的保留率 |
@@ -52,7 +54,7 @@ python -m paramfence generate \
 
 ## 离线评估
 
-在同一个终端继续执行，或把 `--generation-dir` 指向自己已生成的目录。代码仓库不分发原始模型输出。评估阶段不会调用模型。
+以下命令用于评估上一步新采集的输出。直接复现论文时，请使用[归档中的回放命令](runs/paper/README.md#离线回放)。评估阶段不会调用模型。
 
 ```bash
 python -m paramfence evaluate \

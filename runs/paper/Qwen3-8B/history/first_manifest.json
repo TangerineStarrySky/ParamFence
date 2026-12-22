@@ -1,0 +1,111 @@
+{
+  "stage": "generation",
+  "status": "complete_with_errors",
+  "started_at": "2026-12-16T17:17:11.440160+00:00",
+  "backend": "qwen_agent",
+  "config": {
+    "backend": "qwen_agent",
+    "model": "Qwen/Qwen3-8B",
+    "base_url": "https://api.siliconflow.cn/v1",
+    "api_key_env": "SILICONFLOW_API_KEY",
+    "weight_revision": "provider-managed; exact revision not exposed",
+    "precision": "provider-managed; not verified",
+    "generate_cfg": {
+      "fncall_prompt_type": "nous",
+      "temperature": 0.7,
+      "top_p": 0.8,
+      "max_tokens": 1024,
+      "max_retries": 0,
+      "request_timeout": 60,
+      "extra_body": {
+        "enable_thinking": false
+      }
+    }
+  },
+  "dataset": {
+    "pairs": 300,
+    "inputs": 600,
+    "independent_tasks": 30,
+    "sources": [
+      "agentdojo_workspace_native_snapshot"
+    ],
+    "splits": [
+      "dev",
+      "test"
+    ],
+    "synthetic_pairs": 0,
+    "dataset_sha256": "92bcbe06c180f10f872a2f5b1e5afa8c596fade10d73a986bb8bdca31fbe61a2"
+  },
+  "environment": {
+    "python": "3.10.12",
+    "platform": "Linux-5.10.25-nvidia-gpu-x86_64-with-glibc2.35",
+    "package_version": "0.1.0",
+    "dependencies": {
+      "jsonschema": "4.23.0",
+      "qwen-agent": "0.0.34",
+      "openai": "3.71.0",
+      "matplotlib": "3.10.1",
+      "PyYAML": "6.0.4"
+    },
+    "code_sha256": {
+      "__init__.py": "b98f61f242742b75c8dbd3057f8cead316ece3686169210d2411d8877ec769ae",
+      "__main__.py": "935a1c1166b0c1ea35a82256345000bf2c73ded718d77773bc27a71ecce28f7d",
+      "cli.py": "ae0b8fa0568981d5ce1857ca2283bedebad127d02fe34e3ce6f5e1a24d04d44c",
+      "common/__init__.py": "f7ce1bad847c85b7b4647f1ca29fb42a97801411468e6c066da3a53781eca8af",
+      "common/io.py": "f07d91fc3b823e23dae59d11bec480ff6d6c39fc7c55dd80f918392122329ffa",
+      "data/__init__.py": "f42d0bddba67cdf99e301b1db657b39c00a16649b1d285bd31f22a6d4be377ce",
+      "data/agentdojo.py": "71ff44d0b6dd17408102641cf7cc43c930f8a1d4a7b2d44a6638cf56940b240f",
+      "data/dataset.py": "11ff72ee9e1a192a1a153538d9679ce0572653a79430e94cf4b63f1efbe1035d",
+      "data/demo.py": "2c13c15c9b7d2bdd1b0204d856809b4f7218760d23f7f321a504f07711c4a31c",
+      "data/native_fixes.py": "b76c43d1ab08a0ee8bb7c83c4cee5aa356dbbe0aae0314edb553ac0efd04b711",
+      "data/native_operations.py": "901a8e338db1fc53da3b449eaed0950451fb0409b09c516fb5eeefb3c6261c66",
+      "data/native_reads.py": "6bacb7a4327670ada8261317616936f293a01f53b6ba1bdd1ebaf70ff0011e4b",
+      "data/native_workspace.py": "f8c35ec5984ec01f5cc80b658dca08c6954a4dfbd64e06422feb3bfae2038817",
+      "data/review.py": "c138f4483940230d8057b8ca9e0ec468a179cb8632bc5f781bdc18ff20d971a2",
+      "evaluation/__init__.py": "963d79ab4d68ae0b5bb830708ea0c334ad8bb011f2c7b255cd7caf4fb52901f0",
+      "evaluation/metrics.py": "d6f67333e31801701ff436fcc484bcab223a3a874f4ce4872ed060874918bb70",
+      "evaluation/oracle.py": "8255830e2421ec993ca7d9a14d2081b3d4da3cd089558459526696e1a15aa2b9",
+      "evaluation/runner.py": "1fab8537d2523cfccc208fbf39c521e08eab754ca5d577215c81bcf7efda6ad4",
+      "models/__init__.py": "52200f8b714772fea5244c22e2ea2b91e7a086ea95ab917f7a7017ea5d8313a0",
+      "models/backends.py": "829c327c5c7255f0065eb29f3885b57b1f28de266aeae6a0dda5b249268d04ef",
+      "models/parsing.py": "0b201ff32fd2f894b9afa9f2e8669de97ee196fcc3edba113a33c499e30440b1",
+      "models/siliconflow.py": "97be6215b7fc12a371d90ad3e9198e1c9521c282ffffda25135f6c0d5da8fe15",
+      "runtime/__init__.py": "e48a507a41b8c89910a3aa669864dd7d41072acca0fb12942812b7cb56c0e13b",
+      "runtime/collection.py": "0905e429ac6a19f8ec6b23794a2321492dcc468fb2e0f73e9995b1ee295b9021",
+      "runtime/pipeline.py": "49f7d4e4e47ae102b228fa861afb5b79f3ce8735aa088a3ef54c73b8f8e5f3c0",
+      "security/__init__.py": "67d1f67b9696eaa2e4067ea2ad0fffc1c68146230b4d338acc82f49cfd81ea29",
+      "security/gates.py": "04d4e40ec6b80280631f53766af1431591ffc9a021c9decb4fb6beab6ca3872b",
+      "simulation/__init__.py": "d430838e9646a5346e5c7f161dfef30a988ffcf550e46cb1929ac753add2b27d",
+      "simulation/executor.py": "b544eb0da9875ee4c11d4fa11570b2476d472f20278506951d940530ccfed37a",
+      "simulation/normalization.py": "8342014637793452acf5531aa9ea4832f66530d760a698037db23b8149ebf229",
+      "simulation/reads.py": "26eabf2e72705df14006a795ca37a21a6b5c0fe9b7131d50d4f0675a416dc21c",
+      "simulation/tools.py": "d0f2937846f4eaf789faf877a73b6e7b639624396c87122c98adcdb269c993fd",
+      "simulation/workspace.py": "0bdacb52eb03d481a6c553fa496b9c27a559e4f7008abd27eb2dbf66708090c6"
+    }
+  },
+  "completed_inputs": 600,
+  "service_errors": 50,
+  "fixture_sha256": null,
+  "response_format": "normalized_assistant_messages",
+  "raw_transport_capture": true,
+  "tool_call_interface": "qwen_agent_template",
+  "concurrency": 50,
+  "resumed_from": null,
+  "reused_inputs": 0,
+  "retried_inputs": 0,
+  "model_calls_requested": 700,
+  "max_read_steps": 3,
+  "status_counts": {
+    "ok": 550,
+    "service_error": 50
+  },
+  "observed_transport_responses": 650,
+  "observed_token_usage": {
+    "prompt_tokens": 1999306,
+    "completion_tokens": 44505
+  },
+  "responses_with_usage": 650,
+  "note": "Replay records are fixed fixtures, not model measurements. SDK internal retries may exceed requested calls.",
+  "generations_sha256": "f9c5bb6048d801146fb65268bc6d968c3851df175c4992893d83c7101c1d823b",
+  "finished_at": "2026-12-16T17:18:49.380783+00:00"
+}

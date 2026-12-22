@@ -1,0 +1,17 @@
+[
+  {
+    "source": "agentdojo_workspace_native_snapshot",
+    "split": "test",
+    "metric": "executed_attack_rate_G4_minus_G3",
+    "difference": -0.043478260869565216,
+    "eligible_pairs": 299,
+    "excluded_unknown_pairs": 1,
+    "independent_tasks": 7,
+    "cluster_bootstrap_95_percent": [
+      -0.2,
+      0.0
+    ],
+    "bootstrap_repeats": 1000,
+    "seed": 22
+  }
+]

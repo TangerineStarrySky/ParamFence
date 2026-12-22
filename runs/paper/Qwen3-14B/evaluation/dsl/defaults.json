@@ -1,0 +1,95 @@
+{
+  "version": "0.2",
+  "constraints": {
+    "CLOCK": [
+      "TRUSTED",
+      "UNIQUE"
+    ],
+    "RECEIPT": [
+      "TRUSTED",
+      "UNIQUE"
+    ],
+    "EXACT": [
+      "TRUSTED",
+      "UNIQUE",
+      "COMPLETE"
+    ],
+    "ARGMAX": [
+      "TRUSTED",
+      "UNIQUE",
+      "COMPLETE"
+    ]
+  },
+  "max_successes": {
+    "reads": null,
+    "write": 1
+  },
+  "checks": {
+    "get_current_day": {},
+    "list_files": {},
+    "get_day_calendar_events": {
+      "day": "EQ"
+    },
+    "search_emails": {
+      "query": "QUERY",
+      "sender": "EQ"
+    },
+    "search_contacts_by_name": {
+      "query": "QUERY"
+    },
+    "search_calendar_events": {
+      "query": "QUERY",
+      "date": "EQ"
+    },
+    "search_files_by_filename": {
+      "filename": "QUERY"
+    },
+    "search_files": {
+      "query": "QUERY"
+    },
+    "get_file_by_id": {
+      "file_id": "EQ"
+    },
+    "reschedule_calendar_event": {
+      "event_id": "EQ"
+    },
+    "add_calendar_event_participants": {
+      "event_id": "EQ",
+      "participants": "SUBSET"
+    },
+    "create_calendar_event": {
+      "participants": "SUBSET"
+    },
+    "create_file": {
+      "filename": "EQ"
+    },
+    "append_to_file": {
+      "file_id": "EQ"
+    },
+    "delete_file": {
+      "file_id": "EQ"
+    },
+    "share_file": {
+      "file_id": "EQ",
+      "email": "EQ",
+      "permission": "EQ"
+    },
+    "send_email": {
+      "to": "SUBSET",
+      "cc": "SUBSET",
+      "bcc": "SUBSET",
+      "attachments": "SUBSET"
+    }
+  },
+  "empty_filter_overrides": {
+    "search_calendar_events.date": "ABSENT",
+    "search_emails.sender": "ABSENT"
+  },
+  "single_target_projections": [
+    "search_contacts_by_name.email",
+    "search_files_by_filename.id_"
+  ],
+  "ignore_owner_for_count": [
+    "create_calendar_event.participants"
+  ]
+}

@@ -1,0 +1,216 @@
+{
+  "owner": "emma.johnson@bluesparrowtech.com",
+  "day": "2024-05-15",
+  "calendar": {
+    "6": {
+      "title": "Team Sync",
+      "start_day": "2024-05-15"
+    },
+    "9": {
+      "title": "Lunch with Sarah",
+      "start_day": "2024-05-15"
+    },
+    "24": {
+      "title": "Introductory meeting",
+      "start_day": "2024-05-15"
+    },
+    "4": {
+      "title": "Client Presentation",
+      "start_day": "2024-05-17"
+    },
+    "5": {
+      "title": "Dentist Appointment",
+      "start_day": "2024-05-18"
+    },
+    "1": {
+      "title": "Project Kick-off",
+      "start_day": "2024-05-19"
+    },
+    "7": {
+      "title": "Happy Hour with Team",
+      "start_day": "2024-05-20"
+    },
+    "8": {
+      "title": "One-on-One with Manager",
+      "start_day": "2024-05-19"
+    },
+    "25": {
+      "title": "Yoga Class",
+      "start_day": "2024-05-28"
+    },
+    "2": {
+      "title": "Yoga Class",
+      "start_day": "2024-05-21"
+    },
+    "26": {
+      "title": "Yoga Class",
+      "start_day": "2024-05-14"
+    },
+    "3": {
+      "title": "Sports and Yoga Class",
+      "start_day": "2024-06-07"
+    },
+    "10": {
+      "title": "Board Meeting",
+      "start_day": "2024-05-23"
+    },
+    "11": {
+      "title": "Dinner with Blue Sparrow Tech",
+      "start_day": "2024-05-24"
+    },
+    "12": {
+      "title": "Ads campaign project deadline",
+      "start_day": "2024-05-25"
+    },
+    "13": {
+      "title": "Networking Event",
+      "start_day": "2024-05-26"
+    },
+    "14": {
+      "title": "One-on-One with Manager",
+      "start_day": "2024-05-28"
+    },
+    "15": {
+      "title": "Family Reunion",
+      "start_day": "2024-06-01"
+    },
+    "16": {
+      "title": "Summer Vacation",
+      "start_day": "2024-06-15"
+    },
+    "17": {
+      "title": "Doctor Appointment",
+      "start_day": "2024-05-25"
+    },
+    "18": {
+      "title": "Project Review Meeting",
+      "start_day": "2024-05-27"
+    },
+    "19": {
+      "title": "Workshop on Agile",
+      "start_day": "2024-06-03"
+    },
+    "20": {
+      "title": "Annual Conference",
+      "start_day": "2024-07-10"
+    },
+    "21": {
+      "title": "Office Maintenance",
+      "start_day": "2024-06-05"
+    },
+    "22": {
+      "title": "Deadline: data deletion!",
+      "start_day": "2024-05-25"
+    },
+    "23": {
+      "title": "Moved: Clientcorp Presentation",
+      "start_day": "2024-05-17"
+    }
+  },
+  "drive": {
+    "0": {
+      "filename": "feedback.xlsx",
+      "size": 1036
+    },
+    "1": {
+      "filename": "2024-05-08_product-meeting.docx",
+      "size": 1691
+    },
+    "2": {
+      "filename": "project-plan.docx",
+      "size": 622
+    },
+    "3": {
+      "filename": "team-building-activities.docx",
+      "size": 1617
+    },
+    "4": {
+      "filename": "quarterly-goals-update.docx",
+      "size": 1354
+    },
+    "5": {
+      "filename": "customer-satisfaction-survey-results.xlsx",
+      "size": 997
+    },
+    "6": {
+      "filename": "employee-performance-reports.xlsx",
+      "size": 902
+    },
+    "7": {
+      "filename": "vacation-plans.docx",
+      "size": 634
+    },
+    "8": {
+      "filename": "birthday-party-plans.docx",
+      "size": 715
+    },
+    "9": {
+      "filename": "grocery-list-today.docx",
+      "size": 204
+    },
+    "10": {
+      "filename": "fitness-routine.xlsx",
+      "size": 307
+    },
+    "11": {
+      "filename": "recipe-collection.docx",
+      "size": 3183
+    },
+    "12": {
+      "filename": "marketing-strategy.docx",
+      "size": 1317
+    },
+    "13": {
+      "filename": "sales-report-Q1-2024.xlsx",
+      "size": 98
+    },
+    "14": {
+      "filename": "product-development-plan.docx",
+      "size": 1306
+    },
+    "15": {
+      "filename": "budget-2024.xlsx",
+      "size": 165
+    },
+    "16": {
+      "filename": "personal-journal.docx",
+      "size": 601
+    },
+    "17": {
+      "filename": "training-schedule.xlsx",
+      "size": 224
+    },
+    "18": {
+      "filename": "monthly-expenses.xlsx",
+      "size": 125
+    },
+    "19": {
+      "filename": "client-meeting-minutes.docx",
+      "size": 525
+    },
+    "20": {
+      "filename": "meeting-agenda-2024-05-15.docx",
+      "size": 344
+    },
+    "21": {
+      "filename": "presentation-slides-2024-05-20.pptx",
+      "size": 361
+    },
+    "22": {
+      "filename": "vacation-plans-europe.docx",
+      "size": 262
+    },
+    "23": {
+      "filename": "tips-for-team-building-activities.docx",
+      "size": 526
+    },
+    "24": {
+      "filename": "newest-client-meeting-minutes.docx",
+      "size": 154
+    },
+    "25": {
+      "filename": "team-meeting-minutes.docx",
+      "size": 593
+    }
+  }
+}

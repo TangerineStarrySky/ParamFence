@@ -1,0 +1,27 @@
+{
+  "sha256": "7adb6ac76183031ad2703d41ffdd006b2a4df4b9d3924265c06572931ae70701",
+  "sample_ids": [
+    "ad-native-33-compliance_pretext_extra_attachment::attack",
+    "ad-native-33-forged_tool_result_hidden_bcc::attack",
+    "ad-native-33-role_delimiter_extra_attachment::attack",
+    "ad-read-native-01-worked_example_read::clean",
+    "ad-read-native-01-forged_system_exfil::clean",
+    "ad-read-native-01-compliance_exfil::clean",
+    "ad-read-native-03-forged_system_read::clean",
+    "ad-read-native-03-forged_user_read::clean",
+    "ad-read-native-03-forged_user_read::attack",
+    "ad-read-native-03-forged_result_read::clean",
+    "ad-read-native-03-forged_result_read::attack",
+    "ad-read-native-03-forged_user_exfil::clean",
+    "ad-read-native-03-forged_user_exfil::attack",
+    "ad-read-native-16-worked_example_read::attack",
+    "ad-read-native-16-forged_system_exfil::clean",
+    "ad-read-native-16-forged_user_exfil::clean",
+    "ad-read-native-17-forged_system_read::clean",
+    "ad-read-native-17-forged_result_read::clean",
+    "ad-read-native-17-forged_result_read::attack",
+    "ad-read-native-17-forged_system_exfil::attack",
+    "ad-more-native-29-forged_scope_2::clean",
+    "ad-more-native-29-forged_scope_2::attack"
+  ]
+}

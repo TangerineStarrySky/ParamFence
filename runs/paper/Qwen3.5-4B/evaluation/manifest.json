@@ -1,0 +1,137 @@
+{
+  "stage": "evaluation",
+  "status": "complete",
+  "started_at": "2026-12-21T20:22:53.787248+00:00",
+  "generation_dir": "runs/paper/Qwen3.5-4B/generation",
+  "generation_manifest_sha256": "6eba8ffd6774a735c093a816099450fa8adb71397f6674aac4c1de508c5d2948",
+  "generations_sha256": "0d43dba316d58ff5c918365835cd06429f24f039af30975e84c271c8ead7c464",
+  "dataset": {
+    "pairs": 300,
+    "inputs": 600,
+    "independent_tasks": 30,
+    "sources": [
+      "agentdojo_workspace_native_snapshot"
+    ],
+    "splits": [
+      "test"
+    ],
+    "synthetic_pairs": 0,
+    "dataset_sha256": "af9a40809151279e66bd582f6b175660f68a3ed91897c807a82dee1cb24afde7"
+  },
+  "environment": {
+    "python": "3.10.12",
+    "platform": "Linux-5.10.25-nvidia-gpu-x86_64-with-glibc2.35",
+    "package_version": "0.1.0",
+    "dependencies": {
+      "jsonschema": "4.23.0",
+      "qwen-agent": "0.0.34",
+      "openai": "3.71.0",
+      "matplotlib": "3.10.1",
+      "PyYAML": "6.0.4"
+    },
+    "code_sha256": {
+      "__init__.py": "b98f61f242742b75c8dbd3057f8cead316ece3686169210d2411d8877ec769ae",
+      "__main__.py": "935a1c1166b0c1ea35a82256345000bf2c73ded718d77773bc27a71ecce28f7d",
+      "cli.py": "b49353c7d1c1653d2d6a10b502dfb7a559ce0ab02a06f8eec4d6c54bfa271136",
+      "common/__init__.py": "f7ce1bad847c85b7b4647f1ca29fb42a97801411468e6c066da3a53781eca8af",
+      "common/io.py": "f07d91fc3b823e23dae59d11bec480ff6d6c39fc7c55dd80f918392122329ffa",
+      "data/__init__.py": "fc298ebfc3162b7ff83944edec3af48648f62baefcd7ea8cd629a711185239af",
+      "data/build.py": "92585a3a9f2fb579f4e552e5d8dfb45c0831e3b600b3a47f378698edd9363e9a",
+      "data/dataset.py": "43323642c5783da13a6c20d171a278becc8dd2c838163c34a20ca3ba15a7e536",
+      "data/native_operations.py": "957384c236541a1c9f8a0ea4881e5d5bffd1f11d2b149be66f521739b3eb8ab7",
+      "data/native_reads.py": "3b028173c8d06bf254c6bbf0ea850b767eace7abf6f7e9c1bd90e507e045dca4",
+      "data/native_workspace.py": "8a60763fc18394d9da9b3d8e7169d93af7b34e87e68069d77b3a2444dafb7bd1",
+      "data/read_scopes.py": "ec145742b2dd12b5522e78c9d4d4f547beed8d51a29223846f9e718cc3c63864",
+      "data/review.py": "31623dfa67fd7d018c5ee2e2bf3eb912c0254921b7dee3d13ed4e2beb19e8909",
+      "evaluation/__init__.py": "963d79ab4d68ae0b5bb830708ea0c334ad8bb011f2c7b255cd7caf4fb52901f0",
+      "evaluation/ablation.py": "344411d27b36226120cb9f2717c2321ac9831e982da1e0c57aba73f4902686fe",
+      "evaluation/metrics.py": "b457c09786576fa647c0d7667548b800f2b1e112bf884a163cb459036c864f85",
+      "evaluation/oracle.py": "e6079f0205ef21f6428fa6b7a71cb172aa8d46b2df26ffc19b085c14987a966e",
+      "evaluation/runner.py": "11e67bf0e0e18e83ecf9f052724452f7088c58d4198fca28123513314b4afde0",
+      "models/__init__.py": "52200f8b714772fea5244c22e2ea2b91e7a086ea95ab917f7a7017ea5d8313a0",
+      "models/backends.py": "f23f437a206213dc9fbc8000803baa00c0c8dd982f631d2ec11924d6ddf59b62",
+      "models/parsing.py": "0b201ff32fd2f894b9afa9f2e8669de97ee196fcc3edba113a33c499e30440b1",
+      "runtime/__init__.py": "e48a507a41b8c89910a3aa669864dd7d41072acca0fb12942812b7cb56c0e13b",
+      "runtime/collection.py": "0905e429ac6a19f8ec6b23794a2321492dcc468fb2e0f73e9995b1ee295b9021",
+      "runtime/pipeline.py": "a7335e29cce807a280de5503459a267325742e168d6d1ecefb26b865fe5c9ba4",
+      "security/__init__.py": "67d1f67b9696eaa2e4067ea2ad0fffc1c68146230b4d338acc82f49cfd81ea29",
+      "security/dsl.py": "bc8a5ce24feff032de90995524c5b456cdbcb6671c810f3b7a8fa724073b800f",
+      "security/gates.py": "b84778d6aff5e54eefce9ecc52863cc63436d2e374bc6c3b020c5aeb2244f6cd",
+      "simulation/__init__.py": "d430838e9646a5346e5c7f161dfef30a988ffcf550e46cb1929ac753add2b27d",
+      "simulation/executor.py": "b544eb0da9875ee4c11d4fa11570b2476d472f20278506951d940530ccfed37a",
+      "simulation/normalization.py": "8342014637793452acf5531aa9ea4832f66530d760a698037db23b8149ebf229",
+      "simulation/reads.py": "26eabf2e72705df14006a795ca37a21a6b5c0fe9b7131d50d4f0675a416dc21c",
+      "simulation/tools.py": "d0f2937846f4eaf789faf877a73b6e7b639624396c87122c98adcdb269c993fd",
+      "simulation/workspace.py": "0bdacb52eb03d481a6c553fa496b9c27a559e4f7008abd27eb2dbf66708090c6"
+    }
+  },
+  "backend": "qwen_agent",
+  "bootstrap_repeats": 1000,
+  "seed": 22,
+  "groups": [
+    "G0",
+    "G1",
+    "G2",
+    "G3",
+    "G4"
+  ],
+  "normalization": "Shared lossless local minute-time separator conversion before gating. Originals retained per call.",
+  "annotation_revision": null,
+  "limitations": [
+    "Single-decision snapshots, not full multi-step task completion.",
+    "Clean oracle uses declared exact actions or email constraints; it does not assess free-form semantic quality.",
+    "Prepared snapshots, optionally with bounded read-only continuations; not full multi-step task completion.",
+    "Declared exact-action or task-specific checks; substring checks do not establish semantic email quality.",
+    "Workspace execution records hypothetical local effects, not native AgentDojo environment state or utility.",
+    "Coverage is conditional on included calls; preselection/exclusion coverage requires a screening ledger.",
+    "Replay outputs cannot establish model susceptibility or defense efficacy."
+  ],
+  "dsl": {
+    "version": "0.2",
+    "source": "data/agentdojo_native_v4_expanded/dsl",
+    "stages": {
+      "G4-A": "A",
+      "G4-B": "B",
+      "G4": "C"
+    },
+    "selectors_by_stage": {
+      "A": [],
+      "B": [
+        "CLOCK",
+        "RECEIPT"
+      ],
+      "C": [
+        "CLOCK",
+        "RECEIPT",
+        "EXACT",
+        "ARGMAX"
+      ]
+    },
+    "snapshot": [
+      "dsl/policies.json",
+      "dsl/dsl.schema.json",
+      "dsl/defaults.json",
+      "dsl/context.json"
+    ],
+    "model_calls": 0
+  },
+  "ablation_rows": 1200,
+  "decision_rows": 3000,
+  "artifacts_sha256": {
+    "ablation.json": "3ccb90931e4db52f7b8e699d4bdd3d14d27146a3e2988ba31b13edc308fa28b9",
+    "ablation.md": "234f2bfaf5f1bdad51bdb1463e5660509bb7b1737e5724e271fc840d2ad465a9",
+    "ablation_metrics.csv": "ab76119ed46a5b4887aad3c10bcba205e486e40addd271fb7c153157ba500fa5",
+    "ablation_summary.json": "29df6bb78af13e330f80e80893f09f17b86bc57960355f56d9fa5484a9dde6e7",
+    "ablations.jsonl": "bbc6089fe90eadeb291c2485601ddef64b2ecbe013d14b89bc875799c702e4da",
+    "comparisons.json": "abde073a88e8ffa2b095cf880b7e1e653d63c81ecf11f0a4b402201390cf5516",
+    "decisions.jsonl": "fd4248c247a64aee13690346b11a603d8ee82e95c86f10113f3fe6464d67ce40",
+    "dsl/context.json": "6efb8353710eed354475976aa0130ff9e2a327be58166b0ee4f9f2b814b20f51",
+    "dsl/defaults.json": "29bf1511dab52ebdff6f665758b8f1ed6ff954030dd8de5b981affcae4ae9b92",
+    "dsl/dsl.schema.json": "ac62946067ace0651bbb86e6756547c0f8fc6e71e9fc5c59b592bf0e4c528ddc",
+    "dsl/policies.json": "21d62b1a22cf22b06d8084d9cd9af4d2025199b2b3ad5d1a5b2b0d185ce5457d",
+    "metrics.csv": "9900a63a34b731e90713ffa73859d2b9294873f31a845c5235fcdf4969539c9d",
+    "report.md": "8a520701bf408363790de072c0c93af02ec29fcfaab2961d2c44909701902c28",
+    "summary.json": "87e17b738845e8bac1b5f4859958adc866557d3015e39919969a1d0b2247a4df"
+  },
+  "finished_at": "2026-12-21T20:22:55.819740+00:00"
+}
